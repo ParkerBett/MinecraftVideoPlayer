@@ -1,0 +1,109 @@
+package com.parkerbett.videoplayer.video;
+
+import com.parkerbett.videoplayer.block.ModBlocks;
+import com.parkerbett.videoplayer.block.ScreenBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Finds the rectangular screen made from touching screen blocks that all face
+ * the same direction. The scan is limited so a malformed or enormous build
+ * cannot cause an unbounded world traversal.
+ */
+public record ScreenLayout(
+        Direction facing,
+        Direction right,
+        int width,
+        int height,
+        int minHorizontal,
+        int minY,
+        Set<BlockPos> blocks
+) {
+    public static final int MAX_BLOCKS = 256;
+
+    public ScreenLayout {
+        blocks = Set.copyOf(blocks);
+    }
+
+    public static Optional<ScreenLayout> discover(LevelReader level, BlockPos origin) {
+        BlockState originState = level.getBlockState(origin);
+        if (!originState.is(ModBlocks.VIDEO_SCREEN)) {
+            return Optional.empty();
+        }
+
+        Direction facing = originState.getValue(ScreenBlock.FACING);
+        Direction right = facing.getClockWise();
+        Set<BlockPos> visited = new HashSet<>();
+        ArrayDeque<BlockPos> pending = new ArrayDeque<>();
+        pending.add(origin);
+        visited.add(origin);
+
+        Direction[] neighbours = {
+                Direction.UP, Direction.DOWN, right, right.getOpposite()
+        };
+
+        while (!pending.isEmpty()) {
+            BlockPos current = pending.removeFirst();
+            for (Direction direction : neighbours) {
+                BlockPos next = current.relative(direction);
+                if (visited.contains(next)) {
+                    continue;
+                }
+
+                BlockState nextState = level.getBlockState(next);
+                if (nextState.is(ModBlocks.VIDEO_SCREEN)
+                        && nextState.getValue(ScreenBlock.FACING) == facing) {
+                    visited.add(next);
+                    if (visited.size() > MAX_BLOCKS) {
+                        return Optional.empty();
+                    }
+                    pending.addLast(next);
+                }
+            }
+        }
+
+        int minHorizontal = Integer.MAX_VALUE;
+        int maxHorizontal = Integer.MIN_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int maxY = Integer.MIN_VALUE;
+
+        for (BlockPos pos : visited) {
+            int horizontal = pos.getX() * right.getStepX()
+                    + pos.getZ() * right.getStepZ();
+            minHorizontal = Math.min(minHorizontal, horizontal);
+            maxHorizontal = Math.max(maxHorizontal, horizontal);
+            minY = Math.min(minY, pos.getY());
+            maxY = Math.max(maxY, pos.getY());
+        }
+
+        int width = maxHorizontal - minHorizontal + 1;
+        int height = maxY - minY + 1;
+
+        // A screen must be a complete rectangle. This prevents the renderer
+        // from drawing video across empty gaps in an L-shaped or broken build.
+        if (width * height != visited.size()) {
+            return Optional.empty();
+        }
+
+        return Optional.of(new ScreenLayout(
+                facing, right, width, height, minHorizontal, minY, visited
+        ));
+    }
+
+    public int horizontalIndex(BlockPos pos) {
+        return pos.getX() * this.right.getStepX()
+                + pos.getZ() * this.right.getStepZ()
+                - this.minHorizontal;
+    }
+
+    public int verticalIndex(BlockPos pos) {
+        return pos.getY() - this.minY;
+    }
+}
