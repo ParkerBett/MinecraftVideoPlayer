@@ -49,6 +49,7 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
         );
         state.visible = false;
         state.buffering = false;
+        state.loadingIcon = false;
 
         Level level = blockEntity.getLevel();
         if (level == null) {
@@ -72,6 +73,8 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
             state.texture = Identifier.fromNamespaceAndPath("minecraft_video_player", "gui/minecraft_text_logo");
             int horizontalIndex = layout.horizontalIndex(blockEntity.getBlockPos());
             int verticalIndex = layout.verticalIndex(blockEntity.getBlockPos());
+            state.loadingIcon = horizontalIndex == layout.width() / 2
+                    && verticalIndex == layout.height() / 2;
             state.left = 0.0F;
             state.right = 1.0F;
             state.bottom = 0.0F;
@@ -182,6 +185,16 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
                 (pose, buffer) -> submitQuad(pose, buffer, state)
         );
         if (state.buffering) {
+            if (state.loadingIcon) {
+                Identifier iconTexture = Identifier.fromNamespaceAndPath(
+                        "minecraft_video_player", "gui/cinema_icon"
+                );
+                submitNodeCollector.submitCustomGeometry(
+                        poseStack,
+                        RenderTypes.entityCutout(iconTexture),
+                        (pose, buffer) -> submitPlainQuad(pose, buffer, 0.38F, 0.66F, 0.62F, 0.90F)
+                );
+            }
             Identifier barTexture = Identifier.fromNamespaceAndPath("minecraft", "block/light_blue_concrete");
             float barWidth = 0.16F;
             float barLeft = 0.42F + state.loadingPhase * 0.42F;
