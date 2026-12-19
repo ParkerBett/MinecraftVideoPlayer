@@ -2,10 +2,12 @@ package com.parkerbett.videoplayer.network;
 
 import com.parkerbett.videoplayer.block.ControlAction;
 import com.parkerbett.videoplayer.block.ControlBlock;
+import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.block.entity.ControlBlockEntity;
 import com.parkerbett.videoplayer.video.ScreenLayout;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -126,9 +128,16 @@ public final class ModNetworking {
                     state.seek(now, -SKIP_INTERVAL_MICROS);
                     positionMicros = state.positionAt(now);
                 }
+                case SYNC -> {
+                    return;
+                }
                 default -> {
                     return;
                 }
+            }
+
+            if (action == ControlAction.STOP) {
+                PLAYBACK_STATES.remove(new PlaybackKey(level.dimension(), screenPos.asLong()), state);
             }
 
             boolean compensateForNetworkDelay = action == ControlAction.PLAY
@@ -148,6 +157,48 @@ public final class ModNetworking {
                             action.ordinal(),
                             clientPosition
                     ));
+                }
+            }
+        });
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % 40 != 0) {
+                return;
+            }
+
+            long now = System.nanoTime();
+            for (Map.Entry<PlaybackKey, PlaybackState> entry : PLAYBACK_STATES.entrySet()) {
+                PlaybackKey key = entry.getKey();
+                PlaybackState state = entry.getValue();
+                if (!state.isPlaying()) {
+                    continue;
+                }
+
+                ServerLevel level = server.getLevel(key.dimension());
+                if (level == null) {
+                    continue;
+                }
+
+                BlockPos screenPos = BlockPos.of(key.screenPosition());
+                if (!level.hasChunkAt(screenPos)) {
+                    continue;
+                }
+                if (!level.getBlockState(screenPos).is(ModBlocks.VIDEO_SCREEN)) {
+                    PLAYBACK_STATES.remove(key, state);
+                    continue;
+                }
+
+                long positionMicros = state.positionAt(now);
+                for (ServerPlayer receiver : level.players()) {
+                    if (receiver.distanceToSqr(Vec3.atCenterOf(screenPos))
+                            <= PLAYBACK_BROADCAST_RANGE_SQUARED) {
+                        long oneWayLatencyMicros = Math.max(0, receiver.connection.latency()) * 500L;
+                        ServerPlayNetworking.send(receiver, new PlaybackCommandPayload(
+                                screenPos.asLong(),
+                                ControlAction.SYNC.ordinal(),
+                                positionMicros + oneWayLatencyMicros
+                        ));
+                    }
                 }
             }
         });
