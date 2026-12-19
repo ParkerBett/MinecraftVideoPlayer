@@ -2,6 +2,7 @@ package com.parkerbett.videoplayer.client;
 
 import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.video.VideoLibrary;
+import com.parkerbett.videoplayer.video.VideoTextureManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
