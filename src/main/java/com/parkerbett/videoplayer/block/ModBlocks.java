@@ -25,27 +25,27 @@ public final class ModBlocks {
     public static final ControlBlock PLAY_CONTROL = register(
             itemId("play_control"),
             properties -> new ControlBlock(properties, ControlAction.PLAY),
-            BlockBehaviour.Properties.of().strength(1.5f, 4.0f)
+            BlockBehaviour.Properties.of().strength(1.5f, 4.0f).noOcclusion()
     );
     public static final ControlBlock PAUSE_CONTROL = register(
             itemId("pause_control"),
             properties -> new ControlBlock(properties, ControlAction.PAUSE),
-            BlockBehaviour.Properties.of().strength(1.5f, 4.0f)
+            BlockBehaviour.Properties.of().strength(1.5f, 4.0f).noOcclusion()
     );
     public static final ControlBlock STOP_CONTROL = register(
             itemId("stop_control"),
             properties -> new ControlBlock(properties, ControlAction.STOP),
-            BlockBehaviour.Properties.of().strength(1.5f, 4.0f)
+            BlockBehaviour.Properties.of().strength(1.5f, 4.0f).noOcclusion()
     );
     public static final ControlBlock SKIP_FORWARD_CONTROL = register(
             itemId("skip_forward_control"),
             properties -> new ControlBlock(properties, ControlAction.SKIP_FORWARD),
-            BlockBehaviour.Properties.of().strength(1.5f, 4.0f)
+            BlockBehaviour.Properties.of().strength(1.5f, 4.0f).noOcclusion()
     );
     public static final ControlBlock SKIP_BACKWARD_CONTROL = register(
             itemId("skip_backward_control"),
             properties -> new ControlBlock(properties, ControlAction.SKIP_BACKWARD),
-            BlockBehaviour.Properties.of().strength(1.5f, 4.0f)
+            BlockBehaviour.Properties.of().strength(1.5f, 4.0f).noOcclusion()
     );
 
     private ModBlocks() {
