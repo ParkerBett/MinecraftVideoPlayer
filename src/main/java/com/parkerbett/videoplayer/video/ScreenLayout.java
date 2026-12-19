@@ -2,6 +2,7 @@ package com.parkerbett.videoplayer.video;
 
 import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.block.ScreenBlock;
+import com.parkerbett.videoplayer.block.entity.ScreenBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelReader;
@@ -24,7 +25,8 @@ public record ScreenLayout(
         int height,
         int minHorizontal,
         int minY,
-        Set<BlockPos> blocks
+        Set<BlockPos> blocks,
+        BlockPos preferredControllerPos
 ) {
     public static final int MAX_BLOCKS = 256;
 
@@ -116,6 +118,9 @@ public record ScreenLayout(
      * video selections or control links.
      */
     public BlockPos controllerPos() {
+        if (this.preferredControllerPos != null && this.blocks.contains(this.preferredControllerPos)) {
+            return this.preferredControllerPos;
+        }
         return this.blocks.stream()
                 .filter(pos -> this.horizontalIndex(pos) == this.width - 1 && this.verticalIndex(pos) == 0)
                 .findFirst()
