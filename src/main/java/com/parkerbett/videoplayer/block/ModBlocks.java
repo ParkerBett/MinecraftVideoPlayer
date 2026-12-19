@@ -1,14 +1,12 @@
 package com.parkerbett.videoplayer.block;
 
 import com.parkerbett.videoplayer.MinecraftVideoPlayer;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.references.BlockItemId;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -80,14 +78,6 @@ public final class ModBlocks {
     }
 
     public static void initialize() {
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS)
-                .register(entries -> {
-                    entries.accept(VIDEO_SCREEN.asItem());
-                    entries.accept(PLAY_CONTROL.asItem());
-                    entries.accept(PAUSE_CONTROL.asItem());
-                    entries.accept(STOP_CONTROL.asItem());
-                    entries.accept(SKIP_FORWARD_CONTROL.asItem());
-                    entries.accept(SKIP_BACKWARD_CONTROL.asItem());
-                });
+        // Static block and item registration is triggered by this method.
     }
 }
