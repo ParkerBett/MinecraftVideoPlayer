@@ -1,6 +1,8 @@
 package com.parkerbett.videoplayer.client;
 
+import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.network.LinkControlPayload;
+import com.parkerbett.videoplayer.video.ScreenLayout;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -9,7 +11,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Links a physical control to a previously named screen, regardless of distance. */
 public final class ControlLinkScreen extends Screen {
@@ -23,9 +29,36 @@ public final class ControlLinkScreen extends Screen {
         super(Component.literal("Link control to screen"));
         this.controlPosition = controlPosition.immutable();
         this.parent = parent;
-        this.screens = ClientScreenSelections.getNamedScreens();
+        this.screens = discoverSelectableScreens(this.controlPosition);
     }
 
+    private static List<ClientScreenSelections.NamedScreen> discoverSelectableScreens(BlockPos controlPosition) {
+        List<ClientScreenSelections.NamedScreen> result = new ArrayList<>(ClientScreenSelections.getNamedScreens());
+        Set<BlockPos> known = new HashSet<>();
+        for (ClientScreenSelections.NamedScreen screen : result) known.add(screen.position());
+
+        // Nearby unnamed screens are included for first-time setup. Once named,
+        // screens remain in the list even when controls are placed far away.
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != null) {
+            for (int x = -16; x <= 16; x++) {
+                for (int y = -8; y <= 8; y++) {
+                    for (int z = -16; z <= 16; z++) {
+                        BlockPos candidate = controlPosition.offset(x, y, z);
+                        if (!minecraft.level.getBlockState(candidate).is(ModBlocks.VIDEO_SCREEN)) continue;
+                        ScreenLayoutCache.discover(minecraft.level, candidate)
+                                .map(ScreenLayout::controllerPos)
+                                .filter(known::add)
+                                .ifPresent(position -> result.add(
+                                        new ClientScreenSelections.NamedScreen(position, "Unnamed screen")
+                                ));
+                    }
+                }
+            }
+        }
+        result.sort(Comparator.comparing(ClientScreenSelections.NamedScreen::name, String.CASE_INSENSITIVE_ORDER));
+        return List.copyOf(result);
+    }
     @Override
     protected void init() {
         super.init();
