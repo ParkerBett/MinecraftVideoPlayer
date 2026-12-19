@@ -1,6 +1,7 @@
 package com.parkerbett.videoplayer.client;
 
 import com.parkerbett.videoplayer.block.ControlBlock;
+import com.parkerbett.videoplayer.block.ScreenControllerBlock;
 import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.block.entity.ControlBlockEntity;
 import com.parkerbett.videoplayer.block.entity.ModBlockEntities;
@@ -68,8 +69,22 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
 
             BlockPos position = hitResult.getBlockPos();
             Minecraft minecraft = Minecraft.getInstance();
-            if (level.getBlockState(position).is(ModBlocks.VIDEO_SCREEN)) {
-                minecraft.gui.setScreen(new VideoLibraryScreen(position, minecraft.gui.screen()));
+            if (level.getBlockState(position).getBlock() instanceof ScreenControllerBlock) {
+                if (!(level.getBlockEntity(position) instanceof ControlBlockEntity control)) {
+                    return InteractionResult.PASS;
+                }
+
+                if (player.isShiftKeyDown() || (!ClientControlLinks.isLinked(position)
+                        && control.getLinkedScreen().isEmpty())) {
+                    minecraft.gui.setScreen(new ControlLinkScreen(position, minecraft.gui.screen()));
+                } else {
+                    BlockPos target = ClientControlLinks.getLinkedScreen(position)
+                            .or(() -> control.getLinkedScreen())
+                            .orElse(null);
+                    if (target != null) {
+                        minecraft.gui.setScreen(new VideoLibraryScreen(target, minecraft.gui.screen()));
+                    }
+                }
                 return InteractionResult.SUCCESS;
             }
 
