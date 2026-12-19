@@ -1,6 +1,7 @@
 package com.parkerbett.videoplayer;
 
 import com.parkerbett.videoplayer.block.ModBlocks;
+import com.parkerbett.videoplayer.item.ModCreativeTabs;
 import com.parkerbett.videoplayer.block.entity.ModBlockEntities;
 import com.parkerbett.videoplayer.video.VideoLibrary;
 import com.parkerbett.videoplayer.network.ModNetworking;
@@ -15,6 +16,7 @@ public final class MinecraftVideoPlayer implements ModInitializer {
     @Override
     public void onInitialize() {
         ModBlocks.initialize();
+        ModCreativeTabs.initialize();
         ModBlockEntities.initialize();
         ModNetworking.initialize();
         try {
