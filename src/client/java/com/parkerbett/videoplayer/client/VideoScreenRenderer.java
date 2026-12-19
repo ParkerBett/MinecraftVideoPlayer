@@ -111,12 +111,15 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
 
         state.texture = texture.get();
         state.facing = layout.facing();
-        state.left = (float) localLeft;
-        state.right = (float) localRight;
+        // The model's local +X axis points opposite the viewer-facing screen
+        // right direction. Mirror each tile's geometry and U coordinates so
+        // neighbouring blocks form one correctly ordered continuous image.
+        state.left = (float) (1.0 - localRight);
+        state.right = (float) (1.0 - localLeft);
         state.bottom = (float) localBottom;
         state.top = (float) localTop;
-        state.uLeft = (float) ((horizontalIndex + localLeft - displayLeft) / displayWidth);
-        state.uRight = (float) ((horizontalIndex + localRight - displayLeft) / displayWidth);
+        state.uLeft = (float) ((horizontalIndex + localRight - displayLeft) / displayWidth);
+        state.uRight = (float) ((horizontalIndex + localLeft - displayLeft) / displayWidth);
         state.vTop = (float) (1.0 - (verticalIndex + localTop - displayBottom) / displayHeight);
         state.vBottom = (float) (1.0 - (verticalIndex + localBottom - displayBottom) / displayHeight);
         state.visible = true;
