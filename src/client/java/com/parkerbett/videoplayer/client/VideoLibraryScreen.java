@@ -63,8 +63,12 @@ public final class VideoLibraryScreen extends Screen {
             this.addRenderableWidget(Button.builder(
                     Component.literal(filename),
                     button -> {
+                        Minecraft minecraft = Minecraft.getInstance();
+                        if (minecraft.level != null) {
+                            VideoPlaybackManager.stop(minecraft.level.dimension(), this.screenPosition);
+                        }
                         ClientScreenSelections.select(this.screenPosition, filename);
-                        Minecraft.getInstance().gui.setScreen(this.parent);
+                        minecraft.gui.setScreen(this.parent);
                     }
             ).bounds(left, buttonY, 210, 20).build());
         }
