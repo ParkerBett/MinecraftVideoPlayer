@@ -78,7 +78,8 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
                     return InteractionResult.PASS;
                 }
 
-                if (player.isShiftKeyDown() || control.getLinkedScreen().isEmpty()) {
+                if (player.isShiftKeyDown() || (!ClientControlLinks.isLinked(position)
+                        && control.getLinkedScreen().isEmpty())) {
                     minecraft.gui.setScreen(new ControlLinkScreen(position, minecraft.gui.screen()));
                 } else {
                     ClientPlayNetworking.send(new ControlActionPayload(position.asLong()));
