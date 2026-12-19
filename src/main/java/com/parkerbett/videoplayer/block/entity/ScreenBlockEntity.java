@@ -13,6 +13,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  */
 public final class ScreenBlockEntity extends BlockEntity {
     private String videoFile = "";
+    private boolean controllerAnchor;
 
     public ScreenBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.VIDEO_SCREEN, pos, state);
@@ -20,6 +21,19 @@ public final class ScreenBlockEntity extends BlockEntity {
 
     public String getVideoFile() {
         return this.videoFile;
+    }
+
+    public boolean isControllerAnchor() {
+        return this.controllerAnchor;
+    }
+
+    public void setControllerAnchor(boolean controllerAnchor) {
+        if (this.controllerAnchor == controllerAnchor) return;
+        this.controllerAnchor = controllerAnchor;
+        this.setChanged();
+        if (this.level != null && !this.level.isClientSide()) {
+            this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
+        }
     }
 
     public boolean hasVideoSelected() {
@@ -53,6 +67,7 @@ public final class ScreenBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         String storedName = input.getStringOr("video_file", "");
+        this.controllerAnchor = input.getBooleanOr("controller_anchor", false);
         this.videoFile = storedName.isEmpty()
                 || VideoLibrary.isSupportedVideoName(storedName)
                 ? storedName
@@ -62,6 +77,7 @@ public final class ScreenBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
+        if (this.controllerAnchor) output.putBoolean("controller_anchor", true);
         if (!this.videoFile.isEmpty()) {
             output.putString("video_file", this.videoFile);
         }
