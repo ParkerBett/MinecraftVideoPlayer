@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -59,7 +60,7 @@ public final class ControlLinkScreen extends Screen {
 
         ArrayList<BlockPos> result = new ArrayList<>(controllers);
         result.sort(Comparator.comparingDouble(position ->
-                position.getCenter().distanceToSqr(controlPosition.getCenter())));
+                Vec3.atCenterOf(position).distanceToSqr(Vec3.atCenterOf(controlPosition))));
         return List.copyOf(result);
     }
 
