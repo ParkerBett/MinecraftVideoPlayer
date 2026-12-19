@@ -5,6 +5,7 @@ import com.parkerbett.videoplayer.video.VideoLibrary;
 import com.parkerbett.videoplayer.video.VideoTextureManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
@@ -38,8 +39,13 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
             return InteractionResult.SUCCESS;
         });
 
-        ClientPlayConnectionEvents.DISCONNECT.register(
-                (handler, client) -> ClientScreenSelections.clear()
+        LevelExtractionEvents.END_EXTRACTION.register(
+                context -> VideoTextureManager.uploadPendingFrames()
         );
+
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ClientScreenSelections.clear();
+            VideoTextureManager.clear();
+        });
     }
 }
