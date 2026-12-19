@@ -7,9 +7,15 @@ import com.parkerbett.videoplayer.block.entity.ModBlockEntities;
 import com.parkerbett.videoplayer.video.VideoLibrary;
 import com.parkerbett.videoplayer.video.VideoPlaybackManager;
 import com.parkerbett.videoplayer.network.ControlActionPayload;
+import com.parkerbett.videoplayer.network.GiveModItemsPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import com.parkerbett.videoplayer.video.VideoTextureManager;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
@@ -22,10 +28,28 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class MinecraftVideoPlayerClient implements ClientModInitializer {
+    private static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(
+            Identifier.fromNamespaceAndPath("minecraft_video_player", "testing")
+    );
+    private static final KeyMapping GIVE_ITEMS_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+            "key.minecraft_video_player.give_items",
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_J,
+            KEY_CATEGORY
+    ));
+
     public static final Logger LOGGER = LoggerFactory.getLogger("minecraft_video_player/client");
 
     @Override
     public void onInitializeClient() {
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (GIVE_ITEMS_KEY.consumeClick()) {
+                if (client.player != null && client.getConnection() != null) {
+                    ClientPlayNetworking.send(new GiveModItemsPayload());
+                }
+            }
+        });
+
         BlockEntityRenderers.register(ModBlockEntities.VIDEO_SCREEN, VideoScreenRenderer::new);
         try {
             VideoLibrary.initialize();
