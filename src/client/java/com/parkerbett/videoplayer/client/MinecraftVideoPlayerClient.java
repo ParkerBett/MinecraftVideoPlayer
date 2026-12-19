@@ -1,6 +1,6 @@
 package com.parkerbett.videoplayer.client;
 
-import com.parkerbett.videoplayer.client.video.VideoLibrary;
+import com.parkerbett.videoplayer.video.VideoLibrary;
 import net.fabricmc.api.ClientModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
