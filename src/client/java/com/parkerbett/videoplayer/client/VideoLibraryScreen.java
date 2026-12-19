@@ -118,7 +118,6 @@ public final class VideoLibraryScreen extends Screen {
             int mouseY,
             float partialTick
     ) {
-        this.extractBackground(graphics, mouseX, mouseY, partialTick);
         graphics.centeredText(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
         graphics.centeredText(
                 this.font,
