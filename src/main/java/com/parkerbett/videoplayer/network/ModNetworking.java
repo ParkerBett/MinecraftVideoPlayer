@@ -177,6 +177,8 @@ public final class ModNetworking {
                 return;
             }
 
+            controlBlock.press(level, controlPos);
+
             // Existing links may point to the screen's previous calculated
             // corner. If that block is still part of the resized screen, adopt
             // it as the persistent anchor instead of forcing the user to relink.
