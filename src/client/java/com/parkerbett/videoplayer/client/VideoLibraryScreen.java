@@ -57,7 +57,7 @@ public final class VideoLibraryScreen extends Screen {
                     Component.literal(filename),
                     button -> {
                         ClientScreenSelections.select(this.screenPosition, filename);
-                        Minecraft.getInstance().setScreen(this.parent);
+                        Minecraft.getInstance().gui.setScreen(this.parent);
                     }
             ).bounds(left, buttonY, 210, 20).build());
         }
@@ -67,7 +67,7 @@ public final class VideoLibraryScreen extends Screen {
                     Component.literal("Clear video selection"),
                     button -> {
                         ClientScreenSelections.select(this.screenPosition, "");
-                        Minecraft.getInstance().setScreen(this.parent);
+                        Minecraft.getInstance().gui.setScreen(this.parent);
                     }
             ).bounds(left, firstY, 210, 20).build());
         }
@@ -94,7 +94,7 @@ public final class VideoLibraryScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(
                 Component.literal("Done"),
-                button -> Minecraft.getInstance().setScreen(this.parent)
+                button -> Minecraft.getInstance().gui.setScreen(this.parent)
         ).bounds(this.width / 2 - 50, this.height - 56, 100, 20).build());
     }
 
