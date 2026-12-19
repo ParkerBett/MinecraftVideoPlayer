@@ -4,8 +4,12 @@ A Fabric mod for Minecraft 26.3 that lets players build in-world video screens, 
 
 ## Current implementation
 
-- A placeable Video Screen block with a directional front face.
-- Bounded discovery of connected screen blocks, including rectangular-layout validation (rendering is not wired up yet).
+- A placeable Video Screen block with a directional front face and persistent block entity.
+- Bounded discovery of connected screen blocks, including rectangular-layout validation and a deterministic controller position for shared screen settings.
+- Automatic creation of the `video_player/` directory in both client instances and dedicated server game directories.
+- Video-file discovery for MP4, M4V, MKV, WebM, MOV, and AVI files, plus filename-only lookup that rejects paths, unsupported files, and symbolic links.
+
+Video decoding, playback, screen rendering, menus, controls, and multiplayer streaming are not implemented yet.
 
 ## Planned features
 
