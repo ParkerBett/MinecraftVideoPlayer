@@ -77,3 +77,21 @@ jar {
         rename { "${it}_${project.archives_base_name}" }
     }
 }
+
+sourceSets {
+    test {
+        compileClasspath += sourceSets.client.output
+        runtimeClasspath += sourceSets.client.output
+    }
+}
+
+tasks.register("ffmpegSmokeTest", JavaExec) {
+    dependsOn tasks.named("testClasses")
+    dependsOn tasks.named("compileClientJava")
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "com.parkerbett.videoplayer.video.FFmpegDecoderSmokeTest"
+}
+
+tasks.named("build") {
+    dependsOn tasks.named("ffmpegSmokeTest")
+}
