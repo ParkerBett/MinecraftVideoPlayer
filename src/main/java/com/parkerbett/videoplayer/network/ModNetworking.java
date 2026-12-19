@@ -267,10 +267,20 @@ public final class ModNetworking {
                     continue;
                 }
                 if (!level.getBlockState(screenPos).is(ModBlocks.VIDEO_SCREEN)) {
+                    state.stop();
                     PLAYBACK_STATES.remove(key, state);
+                    broadcastStop(level, screenPos);
                     continue;
                 }
                 if (!state.isPlaying()) {
+                    continue;
+                }
+
+                Optional<ScreenLayout> currentLayout = ScreenLayout.discover(level, screenPos);
+                if (currentLayout.isEmpty() || !currentLayout.get().controllerPos().equals(screenPos)) {
+                    state.stop();
+                    PLAYBACK_STATES.remove(key, state);
+                    broadcastStop(level, screenPos);
                     continue;
                 }
 
@@ -288,6 +298,20 @@ public final class ModNetworking {
                 }
             }
         });
+    }
+
+    private static void broadcastStop(ServerLevel level, BlockPos screenPos) {
+        PlaybackCommandPayload stop = new PlaybackCommandPayload(
+                screenPos.asLong(),
+                ControlAction.STOP.ordinal(),
+                0L
+        );
+        for (ServerPlayer receiver : level.players()) {
+            if (receiver.distanceToSqr(Vec3.atCenterOf(screenPos))
+                    <= PLAYBACK_BROADCAST_RANGE_SQUARED) {
+                ServerPlayNetworking.send(receiver, stop);
+            }
+        }
     }
 
     private record PlaybackKey(ResourceKey<Level> dimension, long screenPosition) {
