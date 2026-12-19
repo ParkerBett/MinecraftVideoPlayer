@@ -74,21 +74,36 @@ public final class VideoTextureManager {
     }
 
     public static void release(ResourceKey<Level> dimension, BlockPos screenAnchor) {
-        ScreenKey key = new ScreenKey(dimension, screenAnchor.asLong());
-        PENDING_FRAMES.remove(key);
-        TextureEntry entry = TEXTURES.remove(key);
-        if (entry != null) {
-            Minecraft.getInstance().getTextureManager().release(entry.identifier());
+        Minecraft minecraft = Minecraft.getInstance();
+        Runnable releaseTask = () -> {
+            ScreenKey key = new ScreenKey(dimension, screenAnchor.asLong());
+            PENDING_FRAMES.remove(key);
+            TextureEntry entry = TEXTURES.remove(key);
+            if (entry != null) {
+                minecraft.getTextureManager().release(entry.identifier());
+            }
+        };
+        if (minecraft.isSameThread()) {
+            releaseTask.run();
+        } else {
+            minecraft.execute(releaseTask);
         }
     }
 
     public static void clear() {
-        PENDING_FRAMES.clear();
         Minecraft minecraft = Minecraft.getInstance();
-        for (TextureEntry entry : TEXTURES.values()) {
-            minecraft.getTextureManager().release(entry.identifier());
+        Runnable clearTask = () -> {
+            PENDING_FRAMES.clear();
+            for (TextureEntry entry : TEXTURES.values()) {
+                minecraft.getTextureManager().release(entry.identifier());
+            }
+            TEXTURES.clear();
+        };
+        if (minecraft.isSameThread()) {
+            clearTask.run();
+        } else {
+            minecraft.execute(clearTask);
         }
-        TEXTURES.clear();
     }
 
     private static void uploadFrame(Minecraft minecraft, ScreenKey key, DecodedVideoFrame frame) {
