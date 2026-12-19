@@ -2,7 +2,8 @@ package com.parkerbett.videoplayer.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 
 import java.util.Map;
 import java.util.Optional;
@@ -13,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * player's local file selection with another player's library configuration.
  */
 public final class ClientScreenSelections {
-    private record ScreenKey(Identifier dimension, long position) {
+    private record ScreenKey(ResourceKey<Level> dimension, long position) {
     }
 
     private static final Map<ScreenKey, String> SELECTED_VIDEOS = new ConcurrentHashMap<>();
@@ -27,7 +28,7 @@ public final class ClientScreenSelections {
             return;
         }
 
-        ScreenKey key = new ScreenKey(minecraft.level.dimension().location(), pos.asLong());
+        ScreenKey key = new ScreenKey(minecraft.level.dimension(), pos.asLong());
         if (filename == null || filename.isBlank()) {
             SELECTED_VIDEOS.remove(key);
         } else {
