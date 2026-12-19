@@ -33,6 +33,7 @@ public final class ModNetworkingClient {
                     case STOP -> VideoPlaybackManager.stop(client.level.dimension(), screenPos);
                     case SKIP_FORWARD -> VideoPlaybackManager.seekTo(client.level.dimension(), screenPos, payload.positionMicros());
                     case SKIP_BACKWARD -> VideoPlaybackManager.seekTo(client.level.dimension(), screenPos, payload.positionMicros());
+                    case SYNC -> VideoPlaybackManager.syncTo(client.level.dimension(), screenPos, payload.positionMicros());
                 }
             });
         });
