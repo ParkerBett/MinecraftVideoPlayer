@@ -106,4 +106,20 @@ public record ScreenLayout(
     public int verticalIndex(BlockPos pos) {
         return pos.getY() - this.minY;
     }
+
+    /**
+     * Returns the bottom-left block when looking directly at the screen.
+     * This deterministic position is the single storage point for settings
+     * shared by every block in the assembled screen.
+     */
+    public BlockPos controllerPos() {
+        return this.blocks.stream()
+                .filter(pos -> this.horizontalIndex(pos) == 0 && this.verticalIndex(pos) == 0)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Screen layout has no controller position"));
+    }
+
+    public boolean isController(BlockPos pos) {
+        return this.controllerPos().equals(pos);
+    }
 }
