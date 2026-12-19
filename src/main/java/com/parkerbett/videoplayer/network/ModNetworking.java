@@ -170,10 +170,6 @@ public final class ModNetworking {
             for (Map.Entry<PlaybackKey, PlaybackTimeline> entry : PLAYBACK_STATES.entrySet()) {
                 PlaybackKey key = entry.getKey();
                 PlaybackTimeline state = entry.getValue();
-                if (!state.isPlaying()) {
-                    continue;
-                }
-
                 ServerLevel level = server.getLevel(key.dimension());
                 if (level == null) {
                     continue;
@@ -185,6 +181,9 @@ public final class ModNetworking {
                 }
                 if (!level.getBlockState(screenPos).is(ModBlocks.VIDEO_SCREEN)) {
                     PLAYBACK_STATES.remove(key, state);
+                    continue;
+                }
+                if (!state.isPlaying()) {
                     continue;
                 }
 
