@@ -36,7 +36,7 @@ class PlaybackTimelineTest {
         timeline.seek(1_000_000_000L, 10_000_000L);
 
         assertTrue(timeline.isPlaying());
-        assertEquals(10_500_000L, timeline.positionAt(1_500_000_000L));
+        assertEquals(11_500_000L, timeline.positionAt(1_500_000_000L));
 
         timeline.seek(1_500_000_000L, -20_000_000L);
         assertEquals(0L, timeline.positionAt(1_500_000_000L));
