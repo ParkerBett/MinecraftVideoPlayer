@@ -1,11 +1,11 @@
-# Minecraft Video Player
+# Parker's Cinema Screens
 
-A Fabric mod for Minecraft 26.3 that lets players build in-world video screens, load videos, and operate each screen from linked control blocks.
+A Fabric mod for Minecraft 26.3 that lets players build in-world cinema screens, play local videos, and operate each screen from linked control blocks.
 
 ## Current implementation
 
 - A placeable Video Screen block with a directional front face and persistent block entity.
-- Bounded discovery of connected screen blocks, including rectangular-layout validation and a deterministic controller position for shared screen settings.
+- Bounded discovery of connected screen blocks, including rectangular-layout validation and a persistent physical controller anchor that remains stable as the screen is resized.
 - Automatic creation of the `video_player/` directory in both client instances and dedicated server game directories.
 - Video-file discovery for MP4, M4V, MKV, WebM, MOV, and AVI files, plus filename-only lookup that rejects paths, unsupported files, and symbolic links.
 - A separate Screen Controller block opens the video picker for a linked assembled screen. Video Screen blocks themselves are plain black blocks with no menu or interaction.
@@ -15,7 +15,7 @@ A Fabric mod for Minecraft 26.3 that lets players build in-world video screens, 
 - Dynamic video textures uploaded during render extraction, plus a block entity renderer that maps one continuous video image across each connected screen while preserving aspect ratio.
 - Audio playback through Java Sound using FFmpeg-decoded 16-bit PCM, with pause, resume, seek, and a silent-video fallback when system audio output is unavailable.
 - Five separate physical playback buttons: Play, Pause, Stop, Skip Forward, and Skip Backward. A separate Screen Controller block handles video selection. The controller and each playback button can be linked to an assembled screen.
-- Per-screen video selections are saved separately for each singleplayer world or multiplayer server.
+- Per-screen video selections and screen names are saved separately for each singleplayer world or multiplayer server. Physical controls can link to named screens at distant locations.
 - Server-validated control links and server-broadcast playback commands for nearby players. Each client uses its own selected local video file.
 
 The FFmpeg CI smoke test generates an MP4 containing video and AAC audio, then verifies that a real video frame and 16-bit audio samples can be decoded. The mod has not yet had an in-game runtime test, and physical audio output still needs testing on a desktop client. The server now tracks playback position, includes it in control commands, and sends drift corrections every two seconds. Clients seek when they drift by more than 300 ms, with an estimated one-way network-latency adjustment. Sub-frame synchronisation, late-join catch-up, and server-hosted video streaming are still in development.
