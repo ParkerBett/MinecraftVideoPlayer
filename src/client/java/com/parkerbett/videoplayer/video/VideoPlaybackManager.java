@@ -13,7 +13,10 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 /** Client-local playback sessions, one independent decoder per assembled screen. */
@@ -199,6 +202,7 @@ public final class VideoPlaybackManager {
         private final long createdAtNanos = System.nanoTime();
         private final Object monitor = new Object();
         private final AtomicLong requestedSeek = new AtomicLong(NO_SEEK_REQUEST);
+        private final AtomicLong seekGeneration = new AtomicLong();
         private final AtomicLong currentTimestampMicros = new AtomicLong();
         private volatile boolean running = true;
         private volatile boolean paused;
@@ -273,6 +277,7 @@ public final class VideoPlaybackManager {
             }
             this.currentTimestampMicros.set(target);
             this.requestedSeek.set(target);
+            this.seekGeneration.incrementAndGet();
             FFmpegAudioPlayer audio = this.audioPlayer;
             if (audio != null) {
                 audio.seekTo(target);
@@ -334,23 +339,74 @@ public final class VideoPlaybackManager {
                     audio.seekTo(pendingAudioSeek);
                 }
 
+                // Decode ahead on a dedicated producer thread. The playback
+                // thread consumes from a small bounded queue, so FFmpeg never
+                // needs to finish decoding a frame at the exact moment it is due.
+                ArrayBlockingQueue<DecodedVideoFrame> frameBuffer = new ArrayBlockingQueue<>(4);
+                AtomicBoolean decoderFinished = new AtomicBoolean(false);
+                AtomicBoolean backgroundDecodeFailed = new AtomicBoolean(false);
+                AtomicLong decoderGeneration = new AtomicLong(-1L);
+                Thread decoderThread = new Thread(() -> {
+                    try {
+                        while (this.running) {
+                            long generation = this.seekGeneration.get();
+                            if (generation != decoderGeneration.get()) {
+                                long seekTarget = this.requestedSeek.get();
+                                if (seekTarget != NO_SEEK_REQUEST) {
+                                    decoder.seekTo(seekTarget);
+                                    this.requestedSeek.compareAndSet(seekTarget, NO_SEEK_REQUEST);
+                                }
+                                frameBuffer.clear();
+                                decoderGeneration.set(generation);
+                            }
+
+                            DecodedVideoFrame decodedFrame = decoder.readNextFrame();
+                            if (decodedFrame == null) {
+                                break;
+                            }
+
+                            // A seek may arrive while FFmpeg is decoding. Do not
+                            // enqueue a frame from the previous playback position.
+                            while (this.running
+                                    && generation == this.seekGeneration.get()
+                                    && !frameBuffer.offer(decodedFrame, 50L, TimeUnit.MILLISECONDS)) {
+                                // Wait briefly for the consumer to make room.
+                            }
+                        }
+                    } catch (InterruptedException exception) {
+                        Thread.currentThread().interrupt();
+                    } catch (Exception exception) {
+                        backgroundDecodeFailed.set(true);
+                        MinecraftVideoPlayerClient.LOGGER.error(
+                                "Background video decoding failed for {}", this.file.getFileName(), exception
+                        );
+                    } finally {
+                        decoderFinished.set(true);
+                    }
+                }, "MinecraftVideoPlayer-Decoder-" + this.key.position().asLong());
+                decoderThread.setDaemon(true);
+                decoderThread.start();
+
                 long firstTimestamp = -1L;
                 long playbackStartNanos = 0L;
                 long pausedDurationNanos = 0L;
+                long consumedGeneration = this.seekGeneration.get();
 
                 while (this.running) {
-                    long seek = this.requestedSeek.getAndSet(NO_SEEK_REQUEST);
-                    if (seek != NO_SEEK_REQUEST) {
-                        decoder.seekTo(seek);
+                    long generation = this.seekGeneration.get();
+                    if (generation != consumedGeneration) {
                         firstTimestamp = -1L;
                         playbackStartNanos = System.nanoTime();
                         pausedDurationNanos = 0L;
-                        this.currentTimestampMicros.set(seek);
+                        consumedGeneration = generation;
                     }
 
-                    DecodedVideoFrame frame = decoder.readNextFrame();
+                    DecodedVideoFrame frame = frameBuffer.poll(50L, TimeUnit.MILLISECONDS);
                     if (frame == null) {
-                        break;
+                        if (decoderFinished.get() && frameBuffer.isEmpty()) {
+                            break;
+                        }
+                        continue;
                     }
 
                     if (firstTimestamp < 0L) {
@@ -368,16 +424,13 @@ public final class VideoPlaybackManager {
                     }
                     pausedDurationNanos = pausedDuration[0];
 
-                    if (!this.running || this.requestedSeek.get() != NO_SEEK_REQUEST) {
+                    if (!this.running || this.requestedSeek.get() != NO_SEEK_REQUEST
+                            || generation != this.seekGeneration.get()) {
                         continue;
                     }
 
-                    // If FFmpeg falls behind (for example on a large or complex
-                    // video), do not rapidly upload every obsolete frame. Audio
-                    // continues on its own clock, so discard frames that are
-                    // already more than one frame interval behind that clock.
-                    // This lets the decoder catch up without a visible burst of
-                    // stale frames after a freeze.
+                    // If decoding still falls behind, discard frames that are
+                    // already obsolete instead of displaying them in a burst.
                     long elapsedPlaybackMicros = Math.max(
                             0L,
                             System.nanoTime() - playbackStartNanos - pausedDurationNanos
@@ -396,6 +449,11 @@ public final class VideoPlaybackManager {
                             frame
                     );
                     this.currentTimestampMicros.set(frame.timestampMicros());
+                }
+
+                decoderThread.join();
+                if (backgroundDecodeFailed.get()) {
+                    decoderFailed = true;
                 }
                 this.videoFinished = true;
             } catch (InterruptedException exception) {
