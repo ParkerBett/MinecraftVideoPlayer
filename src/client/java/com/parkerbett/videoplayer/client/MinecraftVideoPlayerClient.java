@@ -11,6 +11,9 @@ import com.parkerbett.videoplayer.network.ControlActionPayload;
 import com.parkerbett.videoplayer.network.GiveModItemsPayload;
 import com.parkerbett.videoplayer.network.LinkControlPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.minecraft.network.chat.Component;
 import com.parkerbett.videoplayer.video.VideoTextureManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -44,6 +47,23 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+                dispatcher.register(ClientCommandManager.literal("cinema")
+                        .then(ClientCommandManager.literal("clear").executes(context -> {
+                            try {
+                                int deleted = ClientScreenSelections.clearAllSaved();
+                                context.getSource().sendFeedback(Component.literal(
+                                        "Cleared saved screen names and video selections from " + deleted + " saved world/server records."
+                                ));
+                            } catch (java.io.IOException exception) {
+                                context.getSource().sendFeedback(Component.literal(
+                                        "Could not clear saved screen records: " + exception.getMessage()
+                                ));
+                            }
+                            return 1;
+                        })))
+        );
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (GIVE_ITEMS_KEY.consumeClick()) {
                 if (client.player != null && client.getConnection() != null) {
