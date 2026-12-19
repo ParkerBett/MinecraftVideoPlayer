@@ -59,7 +59,7 @@ public final class ControlLinkScreen extends Screen {
 
         ArrayList<BlockPos> result = new ArrayList<>(controllers);
         result.sort(Comparator.comparingDouble(position ->
-                position.distToCenterSqr(controlPosition.getCenter())));
+                position.getCenter().distanceToSqr(controlPosition.getCenter())));
         return List.copyOf(result);
     }
 
