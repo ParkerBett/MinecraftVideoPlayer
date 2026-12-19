@@ -1,0 +1,314 @@
+package com.parkerbett.videoplayer.video;
+
+import com.parkerbett.videoplayer.client.ClientScreenSelections;
+import com.parkerbett.videoplayer.client.MinecraftVideoPlayerClient;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+/** Client-local playback sessions, one independent decoder per assembled screen. */
+public final class VideoPlaybackManager {
+    private static final int MAX_CONCURRENT_SESSIONS = 8;
+    private static final long NO_SEEK_REQUEST = Long.MIN_VALUE;
+    private static final long SKIP_INTERVAL_MICROS = 10_000_000L;
+    private static final Map<ScreenKey, PlaybackSession> SESSIONS = new ConcurrentHashMap<>();
+
+    private VideoPlaybackManager() {
+    }
+
+    /** Starts the selected local video, or resumes it if it is already paused. */
+    public static boolean play(ResourceKey<Level> dimension, BlockPos screenAnchor) {
+        ScreenKey key = new ScreenKey(dimension, screenAnchor);
+        PlaybackSession existing = SESSIONS.get(key);
+        if (existing != null) {
+            existing.resume();
+            return true;
+        }
+
+        Optional<String> selected = ClientScreenSelections.getSelected(screenAnchor);
+        if (selected.isEmpty()) {
+            return false;
+        }
+
+        final Path file;
+        try {
+            Optional<Path> found = VideoLibrary.findVideo(selected.get());
+            if (found.isEmpty()) {
+                return false;
+            }
+            file = found.get();
+        } catch (IOException exception) {
+            MinecraftVideoPlayerClient.LOGGER.error("Could not locate the selected video", exception);
+            return false;
+        }
+
+        if (SESSIONS.size() >= MAX_CONCURRENT_SESSIONS) {
+            MinecraftVideoPlayerClient.LOGGER.warn(
+                    "Cannot start another video: the client already has {} active playback sessions",
+                    MAX_CONCURRENT_SESSIONS
+            );
+            return false;
+        }
+
+        PlaybackSession session = new PlaybackSession(key, file);
+        PlaybackSession previous = SESSIONS.putIfAbsent(key, session);
+        if (previous != null) {
+            previous.resume();
+            return true;
+        }
+
+        session.start();
+        return true;
+    }
+
+    public static boolean pause(ResourceKey<Level> dimension, BlockPos screenAnchor) {
+        PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
+        if (session == null) {
+            return false;
+        }
+        session.pause();
+        return true;
+    }
+
+    public static boolean resume(ResourceKey<Level> dimension, BlockPos screenAnchor) {
+        PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
+        if (session == null) {
+            return false;
+        }
+        session.resume();
+        return true;
+    }
+
+    public static boolean togglePause(ResourceKey<Level> dimension, BlockPos screenAnchor) {
+        PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
+        if (session == null) {
+            return false;
+        }
+        session.togglePause();
+        return true;
+    }
+
+    public static boolean stop(ResourceKey<Level> dimension, BlockPos screenAnchor) {
+        ScreenKey key = new ScreenKey(dimension, screenAnchor);
+        PlaybackSession session = SESSIONS.remove(key);
+        if (session == null) {
+            VideoTextureManager.release(dimension, screenAnchor);
+            return false;
+        }
+        session.stop();
+        VideoTextureManager.release(dimension, screenAnchor);
+        return true;
+    }
+
+    public static boolean skipForward(ResourceKey<Level> dimension, BlockPos screenAnchor) {
+        return seekBy(dimension, screenAnchor, SKIP_INTERVAL_MICROS);
+    }
+
+    public static boolean skipBackward(ResourceKey<Level> dimension, BlockPos screenAnchor) {
+        return seekBy(dimension, screenAnchor, -SKIP_INTERVAL_MICROS);
+    }
+
+    public static void stopAll() {
+        for (Map.Entry<ScreenKey, PlaybackSession> entry : SESSIONS.entrySet()) {
+            if (SESSIONS.remove(entry.getKey(), entry.getValue())) {
+                entry.getValue().stop();
+            }
+        }
+    }
+
+    private static boolean seekBy(ResourceKey<Level> dimension, BlockPos screenAnchor, long offsetMicros) {
+        PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
+        if (session == null) {
+            return false;
+        }
+        session.seekBy(offsetMicros);
+        return true;
+    }
+
+    private record ScreenKey(ResourceKey<Level> dimension, BlockPos position) {
+        private ScreenKey {
+            position = position.immutable();
+        }
+    }
+
+    private static final class PlaybackSession implements Runnable {
+        private final ScreenKey key;
+        private final Path file;
+        private final Object monitor = new Object();
+        private final AtomicLong requestedSeek = new AtomicLong(NO_SEEK_REQUEST);
+        private final AtomicLong currentTimestampMicros = new AtomicLong();
+        private volatile boolean running = true;
+        private volatile boolean paused;
+        private volatile long durationMicros;
+        private Thread thread;
+
+        private PlaybackSession(ScreenKey key, Path file) {
+            this.key = key;
+            this.file = file;
+        }
+
+        private void start() {
+            this.thread = new Thread(this, "MinecraftVideoPlayer-" + this.key.position().asLong());
+            this.thread.setDaemon(true);
+            this.thread.start();
+        }
+
+        private void pause() {
+            synchronized (this.monitor) {
+                this.paused = true;
+                this.monitor.notifyAll();
+            }
+        }
+
+        private void resume() {
+            synchronized (this.monitor) {
+                this.paused = false;
+                this.monitor.notifyAll();
+            }
+        }
+
+        private void togglePause() {
+            synchronized (this.monitor) {
+                this.paused = !this.paused;
+                this.monitor.notifyAll();
+            }
+        }
+
+        private void seekBy(long offsetMicros) {
+            long target = Math.max(0L, this.currentTimestampMicros.get() + offsetMicros);
+            if (this.durationMicros > 0L) {
+                target = Math.min(target, this.durationMicros);
+            }
+            this.requestedSeek.set(target);
+            synchronized (this.monitor) {
+                this.monitor.notifyAll();
+            }
+        }
+
+        private void stop() {
+            this.running = false;
+            synchronized (this.monitor) {
+                this.monitor.notifyAll();
+            }
+            if (this.thread != null) {
+                this.thread.interrupt();
+            }
+        }
+
+        @Override
+        public void run() {
+            boolean decoderFailed = false;
+            try (FFmpegVideoDecoder decoder = new FFmpegVideoDecoder()) {
+                VideoMetadata metadata = decoder.open(this.file);
+                this.durationMicros = metadata.durationMicros();
+
+                long firstTimestamp = -1L;
+                long playbackStartNanos = 0L;
+                long pausedDurationNanos = 0L;
+
+                while (this.running) {
+                    long seek = this.requestedSeek.getAndSet(NO_SEEK_REQUEST);
+                    if (seek != NO_SEEK_REQUEST) {
+                        decoder.seekTo(seek);
+                        firstTimestamp = -1L;
+                        playbackStartNanos = System.nanoTime();
+                        pausedDurationNanos = 0L;
+                        this.currentTimestampMicros.set(seek);
+                    }
+
+                    if (this.paused) {
+                        synchronized (this.monitor) {
+                            while (this.running && this.paused
+                                    && this.requestedSeek.get() == NO_SEEK_REQUEST) {
+                                this.monitor.wait();
+                            }
+                        }
+                        continue;
+                    }
+
+                    DecodedVideoFrame frame = decoder.readNextFrame();
+                    if (frame == null) {
+                        break;
+                    }
+
+                    if (firstTimestamp < 0L) {
+                        firstTimestamp = frame.timestampMicros();
+                        playbackStartNanos = System.nanoTime();
+                        pausedDurationNanos = 0L;
+                    }
+
+                    long relativeMicros = Math.max(0L, frame.timestampMicros() - firstTimestamp);
+                    long dueNanos = playbackStartNanos + relativeMicros * 1_000L;
+                    long[] pausedDuration = {pausedDurationNanos};
+                    if (!this.waitUntil(dueNanos, pausedDuration)) {
+                        pausedDurationNanos = pausedDuration[0];
+                        continue;
+                    }
+                    pausedDurationNanos = pausedDuration[0];
+
+                    if (!this.running || this.requestedSeek.get() != NO_SEEK_REQUEST) {
+                        continue;
+                    }
+
+                    VideoTextureManager.submitFrame(
+                            this.key.dimension(),
+                            this.key.position(),
+                            frame
+                    );
+                    this.currentTimestampMicros.set(frame.timestampMicros());
+                }
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+            } catch (Exception exception) {
+                decoderFailed = true;
+                MinecraftVideoPlayerClient.LOGGER.error(
+                        "Video playback failed for {}", this.file.getFileName(), exception
+                );
+            } finally {
+                this.running = false;
+                SESSIONS.remove(this.key, this);
+                if (decoderFailed) {
+                    VideoTextureManager.release(this.key.dimension(), this.key.position());
+                }
+            }
+        }
+
+        private boolean waitUntil(long dueNanos, long[] pausedDurationNanos) throws InterruptedException {
+            synchronized (this.monitor) {
+                while (this.running) {
+                    if (this.paused) {
+                        long pauseStarted = System.nanoTime();
+                        while (this.running && this.paused
+                                && this.requestedSeek.get() == NO_SEEK_REQUEST) {
+                            this.monitor.wait();
+                        }
+                        if (!this.running) {
+                            return false;
+                        }
+                        pausedDurationNanos[0] += System.nanoTime() - pauseStarted;
+                    }
+
+                    if (this.requestedSeek.get() != NO_SEEK_REQUEST) {
+                        return false;
+                    }
+
+                    long remainingNanos = dueNanos + pausedDurationNanos[0] - System.nanoTime();
+                    if (remainingNanos <= 0L) {
+                        return true;
+                    }
+
+                    long waitMillis = Math.max(1L, Math.min(10L, remainingNanos / 1_000_000L));
+                    this.monitor.wait(waitMillis);
+                }
+            }
+            return false;
+        }
+    }
+}
