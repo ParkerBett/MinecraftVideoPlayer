@@ -85,25 +85,23 @@ public final class ModNetworking {
             // Store the selected screen position even if its chunk is unloaded.
             // The target is validated when it is available, and controls can be
             // installed far away without requiring the screen to stay loaded.
+            Optional<ScreenLayout> layout = Optional.empty();
             if (level.hasChunkAt(screenPos)) {
-                Optional<ScreenLayout> layout = ScreenLayout.discover(level, screenPos);
+                layout = ScreenLayout.discover(level, screenPos);
                 if (layout.isEmpty() || !layout.get().controllerPos().equals(screenPos)) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                             "That position is not a valid video screen."
                     ));
                     return;
                 }
-            }
 
-            if (level.getBlockEntity(screenPos) instanceof com.parkerbett.videoplayer.block.entity.ScreenBlockEntity screen) {
-                screen.setControllerAnchor(true);
-            }
-            // Persist a physical anchor on the screen itself. Its position stays
-            // stable when the rectangle grows or shrinks around it, so existing
-            // video selections and control links do not get orphaned.
-            for (BlockPos screenBlock : layout.get().blocks()) {
-                if (level.getBlockEntity(screenBlock) instanceof com.parkerbett.videoplayer.block.entity.ScreenBlockEntity screenEntity) {
-                    screenEntity.setControllerAnchor(screenBlock.equals(screenPos));
+                // Persist a physical anchor on the screen itself. Its position stays
+                // stable when the rectangle grows or shrinks around it, so existing
+                // video selections and control links do not get orphaned.
+                for (BlockPos screenBlock : layout.get().blocks()) {
+                    if (level.getBlockEntity(screenBlock) instanceof com.parkerbett.videoplayer.block.entity.ScreenBlockEntity screenEntity) {
+                        screenEntity.setControllerAnchor(screenBlock.equals(screenPos));
+                    }
                 }
             }
 
