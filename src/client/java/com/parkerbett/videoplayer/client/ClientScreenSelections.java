@@ -67,9 +67,7 @@ public final class ClientScreenSelections {
         if (minecraft.level == null) {
             return Optional.empty();
         }
-        if (loadedFile == null) {
-            ensureLoaded();
-        }
+        ensureLoaded();
 
         ScreenKey key = new ScreenKey(minecraft.level.dimension(), pos.asLong());
         return Optional.ofNullable(SELECTED_VIDEOS.get(key));
@@ -119,9 +117,34 @@ public final class ClientScreenSelections {
         loadedFile = null;
     }
 
+    /** Deletes all locally persisted screen names and video selections for every world/server. */
+    public static int clearAllSaved() throws IOException {
+        Path directory = FabricLoader.getInstance().getConfigDir()
+                .resolve("minecraft_video_player")
+                .resolve("selections");
+        int deleted = 0;
+        if (Files.isDirectory(directory)) {
+            try (var files = Files.list(directory)) {
+                for (Path file : files.filter(path -> path.getFileName().toString().endsWith(".properties")).toList()) {
+                    if (Files.isRegularFile(file) && Files.deleteIfExists(file)) {
+                        deleted++;
+                    }
+                }
+            }
+        }
+        clear();
+        return deleted;
+    }
+
     private static void ensureLoaded() {
         Optional<Path> file = getSelectionFile();
-        if (file.isEmpty() || file.get().equals(loadedFile)) {
+        if (file.isEmpty()) {
+            SELECTED_VIDEOS.clear();
+            SCREEN_NAMES.clear();
+            loadedFile = null;
+            return;
+        }
+        if (file.get().equals(loadedFile)) {
             return;
         }
 
