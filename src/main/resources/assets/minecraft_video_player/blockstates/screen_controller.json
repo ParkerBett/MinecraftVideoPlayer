@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "powered=false": {
+      "model": "minecraft_video_player:block/screen_controller"
+    },
+    "powered=true": {
       "model": "minecraft_video_player:block/screen_controller"
     }
   }
