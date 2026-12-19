@@ -126,6 +126,20 @@ public final class VideoPlaybackManager {
         return true;
     }
 
+    /** Starts a late-joining viewer at the server's current position, or corrects an existing session. */
+    public static boolean syncOrStart(ResourceKey<Level> dimension, BlockPos screenAnchor, long positionMicros) {
+        if (syncTo(dimension, screenAnchor, positionMicros)) {
+            return true;
+        }
+
+        ScreenKey key = new ScreenKey(dimension, screenAnchor);
+        PlaybackSession existing = SESSIONS.get(key);
+        if (existing != null) {
+            stop(dimension, screenAnchor);
+        }
+        return play(dimension, screenAnchor, positionMicros);
+    }
+
     public static boolean togglePause(ResourceKey<Level> dimension, BlockPos screenAnchor) {
         PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
         if (session == null) {
