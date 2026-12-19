@@ -1,7 +1,6 @@
 package com.parkerbett.videoplayer.client;
 
 import com.parkerbett.videoplayer.block.ControlAction;
-import com.parkerbett.videoplayer.network.ModNetworking;
 import com.parkerbett.videoplayer.network.PlaybackCommandPayload;
 import com.parkerbett.videoplayer.video.VideoPlaybackManager;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
