@@ -1,5 +1,6 @@
 package com.parkerbett.videoplayer.block.entity;
 
+import com.parkerbett.videoplayer.video.VideoLibrary;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -7,8 +8,8 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /**
- * Persistent per-block screen configuration. Each screen block stores only
- * a selected filename; playback sessions will be managed separately.
+ * Persistent configuration for one screen segment. The assembled screen's
+ * controller block will own the shared selection and playback configuration.
  */
 public final class ScreenBlockEntity extends BlockEntity {
     private String videoFile = "";
@@ -21,22 +22,41 @@ public final class ScreenBlockEntity extends BlockEntity {
         return this.videoFile;
     }
 
+    public boolean hasVideoSelected() {
+        return !this.videoFile.isEmpty();
+    }
+
+    /** Stores a supported filename, never an arbitrary path. */
     public void setVideoFile(String videoFile) {
-        String safeName = videoFile == null ? "" : videoFile.strip();
-        if (safeName.contains("/") || safeName.contains("\\") || safeName.equals(".") || safeName.equals("..")) {
-            throw new IllegalArgumentException("A screen video must be a filename, not a path");
+        String safeName = videoFile == null ? "" : videoFile;
+        if (!safeName.isEmpty() && !VideoLibrary.isSupportedVideoName(safeName)) {
+            throw new IllegalArgumentException(
+                    "A screen video must be a supported video filename, not a path");
         }
 
         if (!this.videoFile.equals(safeName)) {
             this.videoFile = safeName;
             this.setChanged();
+
+            if (this.level != null && !this.level.isClientSide()) {
+                this.level.sendBlockUpdated(
+                        this.worldPosition,
+                        this.getBlockState(),
+                        this.getBlockState(),
+                        3
+                );
+            }
         }
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        this.videoFile = input.getStringOr("video_file", "");
+        String storedName = input.getStringOr("video_file", "");
+        this.videoFile = storedName.isEmpty()
+                || VideoLibrary.isSupportedVideoName(storedName)
+                ? storedName
+                : "";
     }
 
     @Override
