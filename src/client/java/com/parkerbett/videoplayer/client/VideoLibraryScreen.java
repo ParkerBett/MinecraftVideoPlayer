@@ -6,6 +6,7 @@ import com.parkerbett.videoplayer.video.VideoPlaybackManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -23,6 +24,7 @@ public final class VideoLibraryScreen extends Screen {
     private final List<Path> videos;
     private final String loadError;
     private int page;
+    private EditBox screenNameInput;
 
     public VideoLibraryScreen(BlockPos screenPosition, Screen parent) {
         super(Component.literal("Select a video"));
@@ -52,7 +54,17 @@ public final class VideoLibraryScreen extends Screen {
     protected void init() {
         super.init();
         int left = this.width / 2 - 105;
-        int firstY = 60;
+        int firstY = 112;
+        this.screenNameInput = new EditBox(
+                this.font, left, 58, 210, 20, Component.literal("Screen name")
+        );
+        this.screenNameInput.setMaxLength(32);
+        this.screenNameInput.setValue(ClientScreenSelections.getName(this.screenPosition).orElse(""));
+        this.addRenderableWidget(this.screenNameInput);
+        this.addRenderableWidget(Button.builder(Component.literal("Save screen name"), button -> {
+            ClientScreenSelections.setName(this.screenPosition, this.screenNameInput.getValue());
+        }).bounds(left, 82, 210, 20).build());
+
         int start = this.page * PAGE_SIZE;
         int end = Math.min(start + PAGE_SIZE, this.videos.size());
 
@@ -122,7 +134,7 @@ public final class VideoLibraryScreen extends Screen {
         graphics.centeredText(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
         graphics.centeredText(
                 this.font,
-                Component.literal("Local folder: video_player/"),
+                Component.literal("Name this screen, then choose its local video below."),
                 this.width / 2,
                 34,
                 0xFFA0A0A0
