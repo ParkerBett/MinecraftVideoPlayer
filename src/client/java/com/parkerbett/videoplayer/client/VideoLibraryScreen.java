@@ -126,6 +126,13 @@ public final class VideoLibraryScreen extends Screen {
                 48,
                 0xFFFFFFFF
         );
+        graphics.centeredText(
+                this.font,
+                Component.literal("Video decoding by FFmpeg (LGPL v2.1+)"),
+                this.width / 2,
+                this.height - 8,
+                0xFFA0A0A0
+        );
 
         if (this.videos.isEmpty()) {
             String message = this.loadError.isEmpty()
