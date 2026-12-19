@@ -32,6 +32,7 @@ public final class ModNetworking {
     public static void initialize() {
         PayloadTypeRegistry.serverboundPlay().register(LinkControlPayload.TYPE, LinkControlPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ControlActionPayload.TYPE, ControlActionPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(PlaybackFinishedPayload.TYPE, PlaybackFinishedPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(PlaybackCommandPayload.TYPE, PlaybackCommandPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(LinkControlPayload.TYPE, (payload, context) -> {
@@ -157,6 +158,46 @@ public final class ModNetworking {
                             action.ordinal(),
                             clientPosition
                     ));
+                }
+            }
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(PlaybackFinishedPayload.TYPE, (payload, context) -> {
+            ServerPlayer player = context.player();
+            if (!(player.level() instanceof ServerLevel level)) {
+                return;
+            }
+
+            BlockPos screenPos = BlockPos.of(payload.screenPos());
+            if (player.distanceToSqr(Vec3.atCenterOf(screenPos)) > PLAYBACK_BROADCAST_RANGE_SQUARED
+                    || !level.hasChunkAt(screenPos)
+                    || !level.getBlockState(screenPos).is(ModBlocks.VIDEO_SCREEN)
+                    || payload.durationMicros() <= 0L) {
+                return;
+            }
+
+            PlaybackKey key = new PlaybackKey(level.dimension(), screenPos.asLong());
+            PlaybackTimeline state = PLAYBACK_STATES.get(key);
+            if (state == null || !state.isPlaying()) {
+                return;
+            }
+
+            long now = System.nanoTime();
+            if (state.positionAt(now) + 2_000_000L < payload.durationMicros()) {
+                return;
+            }
+
+            state.stop();
+            PLAYBACK_STATES.remove(key, state);
+            PlaybackCommandPayload stop = new PlaybackCommandPayload(
+                    screenPos.asLong(),
+                    ControlAction.STOP.ordinal(),
+                    0L
+            );
+            for (ServerPlayer receiver : level.players()) {
+                if (receiver.distanceToSqr(Vec3.atCenterOf(screenPos))
+                        <= PLAYBACK_BROADCAST_RANGE_SQUARED) {
+                    ServerPlayNetworking.send(receiver, stop);
                 }
             }
         });
