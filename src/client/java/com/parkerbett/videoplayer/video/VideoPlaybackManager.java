@@ -110,6 +110,19 @@ public final class VideoPlaybackManager {
         return true;
     }
 
+    public static boolean syncTo(ResourceKey<Level> dimension, BlockPos screenAnchor, long positionMicros) {
+        PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
+        if (session == null || session.isPaused() || session.videoFinished) {
+            return false;
+        }
+
+        long driftMicros = positionMicros - session.currentTimestampMicros.get();
+        if (Math.abs(driftMicros) > 300_000L) {
+            session.seekTo(positionMicros);
+        }
+        return true;
+    }
+
     public static boolean togglePause(ResourceKey<Level> dimension, BlockPos screenAnchor) {
         PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
         if (session == null) {
@@ -172,6 +185,7 @@ public final class VideoPlaybackManager {
         private final AtomicLong currentTimestampMicros = new AtomicLong();
         private volatile boolean running = true;
         private volatile boolean paused;
+        private volatile boolean videoFinished;
         private volatile long durationMicros;
         private volatile FFmpegAudioPlayer audioPlayer;
         private Thread thread;
@@ -188,6 +202,10 @@ public final class VideoPlaybackManager {
             this.thread = new Thread(this, "MinecraftVideoPlayer-" + this.key.position().asLong());
             this.thread.setDaemon(true);
             this.thread.start();
+        }
+
+        private boolean isPaused() {
+            return this.paused;
         }
 
         private void pause() {
@@ -342,6 +360,7 @@ public final class VideoPlaybackManager {
                     );
                     this.currentTimestampMicros.set(frame.timestampMicros());
                 }
+                this.videoFinished = true;
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
             } catch (Exception exception) {
