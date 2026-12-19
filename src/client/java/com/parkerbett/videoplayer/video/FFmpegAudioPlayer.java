@@ -3,6 +3,7 @@ package com.parkerbett.videoplayer.video;
 import org.bytedeco.javacv.FFmpegFrameGrabber;
 import org.bytedeco.javacv.Frame;
 import org.bytedeco.javacv.FrameGrabber;
+import com.parkerbett.videoplayer.client.MinecraftVideoPlayerClient;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
@@ -151,7 +152,7 @@ public final class FFmpegAudioPlayer implements AutoCloseable {
                 long seek = this.requestedSeek;
                 if (seek != NO_SEEK_REQUEST) {
                     this.requestedSeek = NO_SEEK_REQUEST;
-                    this.grabber.setTimestamp(seek);
+                    this.grabber.setAudioTimestamp(seek);
                     this.outputLine.flush();
                 }
 
@@ -191,7 +192,9 @@ public final class FFmpegAudioPlayer implements AutoCloseable {
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         } catch (Exception exception) {
-            // Video playback continues silently if an audio stream cannot be decoded.
+            MinecraftVideoPlayerClient.LOGGER.warn(
+                    "Audio playback stopped; video playback will continue", exception
+            );
         } finally {
             this.running = false;
             this.closeResources();
