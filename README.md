@@ -18,12 +18,12 @@ A Fabric mod for Minecraft 26.3 that lets players build in-world video screens, 
 - Per-screen video selections are saved separately for each singleplayer world or multiplayer server.
 - Server-validated control links and server-broadcast playback commands for nearby players. Each client uses its own selected local video file.
 
-The FFmpeg CI smoke test generates an MP4 containing video and AAC audio, then verifies that a real video frame and 16-bit audio samples can be decoded. The mod has not yet had an in-game runtime test, and physical audio output still needs testing on a desktop client. Precise shared playback-position synchronisation and server-hosted video streaming are still in development.
+The FFmpeg CI smoke test generates an MP4 containing video and AAC audio, then verifies that a real video frame and 16-bit audio samples can be decoded. The mod has not yet had an in-game runtime test, and physical audio output still needs testing on a desktop client. The server now tracks playback position, includes it in control commands, and sends drift corrections every two seconds. Clients seek when they drift by more than 300 ms, with an estimated one-way network-latency adjustment. Sub-frame synchronisation, late-join catch-up, and server-hosted video streaming are still in development.
 
 ## Planned features
 
 - A complete screen configuration menu with richer playback and display settings.
-- Precise shared playback-position synchronisation across multiplayer clients.
+- Sub-frame playback synchronisation and automatic catch-up for players who join while a screen is already playing.
 - Optional server-hosted libraries, so multiplayer servers can provide videos without every player keeping a local copy.
 
 ## In-game test procedure
@@ -32,13 +32,13 @@ The FFmpeg CI smoke test generates an MP4 containing video and AAC audio, then v
 2. Launch the game once so the mod creates the `video_player/` folder in the Minecraft instance directory. Put a supported video file in that folder.
 3. Place Video Screen blocks in a complete rectangle, all facing the same direction. Right-click any block in the assembled screen and choose the video.
 4. Place one or more physical control blocks near the screen. Shift-right-click each control, choose the target screen, then right-click normally to activate it. Shift-right-click again to change or remove its link.
-5. In multiplayer local-library mode, every viewer needs their own local copy of the video and must select it for that screen. The server broadcasts control commands, but precise playback-position synchronisation is not implemented yet.
+5. In multiplayer local-library mode, every viewer needs their own local copy of the video and must select it for that screen. The server broadcasts control commands with an authoritative position and sends periodic drift corrections. For best results, each viewer should use an identical local copy of the video.
 
 Play starts or resumes, Pause pauses, Stop clears the current playback, and the skip controls move ten seconds backward or forward.
 
 ## Multiplayer modes
 
-**Local library (partially implemented):** Each client selects files from its own Minecraft instance's `video_player/` folder. The server broadcasts control commands to nearby clients, but does not receive or distribute the local video. Precise timestamp synchronisation is still pending.
+**Local library (partially implemented):** Each client selects files from its own Minecraft instance's `video_player/` folder. The server tracks playback position and broadcasts control commands plus periodic drift corrections to nearby clients, but does not receive or distribute the local video. Clients should use identical video files for best synchronisation.
 
 **Server library (planned):** The server administrator places videos in the server's `video_player/` folder. The server will advertise available titles and stream video data only to clients watching an authorised screen. Clients will still decode and render the video locally. Streaming will be range-aware and buffered; it will not send full video files to every connected player.
 
