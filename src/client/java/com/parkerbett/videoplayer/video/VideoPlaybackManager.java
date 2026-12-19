@@ -147,6 +147,7 @@ public final class VideoPlaybackManager {
         private volatile boolean running = true;
         private volatile boolean paused;
         private volatile long durationMicros;
+        private volatile FFmpegAudioPlayer audioPlayer;
         private Thread thread;
 
         private PlaybackSession(ScreenKey key, Path file) {
@@ -163,6 +164,10 @@ public final class VideoPlaybackManager {
         private void pause() {
             synchronized (this.monitor) {
                 this.paused = true;
+                FFmpegAudioPlayer audio = this.audioPlayer;
+                if (audio != null) {
+                    audio.pause();
+                }
                 this.monitor.notifyAll();
             }
         }
@@ -170,6 +175,10 @@ public final class VideoPlaybackManager {
         private void resume() {
             synchronized (this.monitor) {
                 this.paused = false;
+                FFmpegAudioPlayer audio = this.audioPlayer;
+                if (audio != null) {
+                    audio.resume();
+                }
                 this.monitor.notifyAll();
             }
         }
@@ -177,6 +186,14 @@ public final class VideoPlaybackManager {
         private void togglePause() {
             synchronized (this.monitor) {
                 this.paused = !this.paused;
+                FFmpegAudioPlayer audio = this.audioPlayer;
+                if (audio != null) {
+                    if (this.paused) {
+                        audio.pause();
+                    } else {
+                        audio.resume();
+                    }
+                }
                 this.monitor.notifyAll();
             }
         }
@@ -197,6 +214,10 @@ public final class VideoPlaybackManager {
             synchronized (this.monitor) {
                 this.monitor.notifyAll();
             }
+            FFmpegAudioPlayer audio = this.audioPlayer;
+            if (audio != null) {
+                audio.stop();
+            }
             if (this.thread != null) {
                 this.thread.interrupt();
             }
@@ -208,6 +229,21 @@ public final class VideoPlaybackManager {
             try (FFmpegVideoDecoder decoder = new FFmpegVideoDecoder()) {
                 VideoMetadata metadata = decoder.open(this.file);
                 this.durationMicros = metadata.durationMicros();
+                if (metadata.hasAudio()) {
+                    try {
+                        FFmpegAudioPlayer audio = new FFmpegAudioPlayer(this.file);
+                        if (audio.start()) {
+                            this.audioPlayer = audio;
+                            if (this.paused) {
+                                audio.pause();
+                            }
+                        }
+                    } catch (IOException exception) {
+                        MinecraftVideoPlayerClient.LOGGER.warn(
+                                "Video audio is unavailable; continuing with silent playback", exception
+                        );
+                    }
+                }
 
                 long firstTimestamp = -1L;
                 long playbackStartNanos = 0L;
@@ -217,6 +253,10 @@ public final class VideoPlaybackManager {
                     long seek = this.requestedSeek.getAndSet(NO_SEEK_REQUEST);
                     if (seek != NO_SEEK_REQUEST) {
                         decoder.seekTo(seek);
+                        FFmpegAudioPlayer audio = this.audioPlayer;
+                        if (audio != null) {
+                            audio.seekTo(seek);
+                        }
                         firstTimestamp = -1L;
                         playbackStartNanos = System.nanoTime();
                         pausedDurationNanos = 0L;
@@ -262,6 +302,19 @@ public final class VideoPlaybackManager {
                         "Video playback failed for {}", this.file.getFileName(), exception
                 );
             } finally {
+                FFmpegAudioPlayer audio = this.audioPlayer;
+                if (audio != null) {
+                    if (this.running && !decoderFailed) {
+                        try {
+                            audio.awaitFinished();
+                        } catch (InterruptedException exception) {
+                            Thread.currentThread().interrupt();
+                            audio.stop();
+                        }
+                    } else {
+                        audio.stop();
+                    }
+                }
                 this.running = false;
                 SESSIONS.remove(this.key, this);
                 if (decoderFailed) {
