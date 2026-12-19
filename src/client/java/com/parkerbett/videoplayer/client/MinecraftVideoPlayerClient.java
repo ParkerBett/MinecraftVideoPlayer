@@ -12,6 +12,7 @@ import com.parkerbett.videoplayer.network.GiveModItemsPayload;
 import com.parkerbett.videoplayer.network.LinkControlPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.network.chat.Component;
 import com.parkerbett.videoplayer.video.VideoTextureManager;
@@ -48,8 +49,8 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-                dispatcher.register(LiteralArgumentBuilder.literal("cinema")
-                        .then(LiteralArgumentBuilder.literal("clear").executes(context -> {
+                dispatcher.register(LiteralArgumentBuilder.<FabricClientCommandSource>literal("cinema")
+                        .then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("clear").executes(context -> {
                             try {
                                 int deleted = ClientScreenSelections.clearAllSaved();
                                 ClientControlLinks.clear();
