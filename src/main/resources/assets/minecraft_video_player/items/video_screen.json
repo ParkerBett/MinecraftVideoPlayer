@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "minecraft_video_player:block/video_screen"
+    "model": "minecraft_video_player:item/video_screen"
   }
 }
