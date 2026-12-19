@@ -1,5 +1,6 @@
 package com.parkerbett.videoplayer.client;
 
+import com.parkerbett.videoplayer.video.ScreenLayout;
 import com.parkerbett.videoplayer.video.VideoLibrary;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -24,7 +25,12 @@ public final class VideoLibraryScreen extends Screen {
 
     public VideoLibraryScreen(BlockPos screenPosition, Screen parent) {
         super(Component.literal("Select a video"));
-        this.screenPosition = screenPosition.immutable();
+        Minecraft minecraft = Minecraft.getInstance();
+        this.screenPosition = minecraft.level == null
+                ? screenPosition.immutable()
+                : ScreenLayout.discover(minecraft.level, screenPosition)
+                        .map(ScreenLayout::controllerPos)
+                        .orElse(screenPosition.immutable());
         this.parent = parent;
 
         List<Path> discovered;
