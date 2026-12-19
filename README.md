@@ -10,8 +10,9 @@ A Fabric mod for Minecraft 26.3 that lets players build in-world video screens, 
 - Video-file discovery for MP4, M4V, MKV, WebM, MOV, and AVI files, plus filename-only lookup that rejects paths, unsupported files, and symbolic links.
 - A client-side video picker opened by right-clicking a Video Screen. It lists files from the local `video_player/` folder and supports paging.
 - Client-local screen selections, kept separate from server block data so one player's local library is not imposed on other players.
+- A client-side FFmpeg decoder using JavaCV. It opens local video files, extracts ARGB video frames, reports stream metadata, and supports timestamp seeking. Decoded frames are capped at 1920×1080 to bound memory use.
 
-Video decoding, playback, screen rendering, physical controls, persistent client-side selections, and multiplayer playback synchronisation/streaming are not implemented yet.
+The decoder is not yet connected to playback controls or the screen renderer. Audio playback, playback scheduling, screen rendering, physical controls, persistent client-side selections, and multiplayer playback synchronisation/streaming are still in development.
 
 ## Planned features
 
@@ -44,7 +45,11 @@ The mod creates a `video_player` directory in the active game directory. Support
 
 ## External libraries
 
-Fabric API and Fabric Loader are the Minecraft mod platform dependencies. No third-party video decoder has been added yet. WATERMeDIA 3.0.4 now lists Minecraft 26.3 support and provides FFmpeg-backed playback, but it requires a separate WATERMeDIA: Binaries dependency. Its published licence restricts use to non-commercial purposes unless the maintainer grants separate commercial permission, and it imposes additional distribution and source-availability conditions. It is therefore not being integrated blindly. The project will remain on Minecraft 26.3 for now; a downgrade is unnecessary solely for decoder compatibility. Before adopting WATERMeDIA, its licence must be confirmed as suitable for this project's intended distribution. Otherwise, a decoder with compatible licensing will be used.
+- Fabric Loader and Fabric API provide the Minecraft mod platform.
+- JavaCV 1.5.14 and JavaCPP 1.5.14 provide the Java/native bridge.
+- FFmpeg 8.1.2 provides local video decoding. The universal jar currently bundles native runtimes for Windows x64, Linux x64/ARM64, and macOS x64/ARM64, making the jar approximately 131 MB.
+
+The project uses the standard FFmpeg artifacts, not the separate GPL-enabled FFmpeg build. FFmpeg's default licensing is LGPL v2.1 or later; optional GPL components change the licensing when explicitly enabled. See [FFmpeg's official licensing notes](https://www.ffmpeg.org/legal.html) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Build
 
