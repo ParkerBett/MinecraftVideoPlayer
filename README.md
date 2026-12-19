@@ -38,7 +38,7 @@ The mod creates a `video_player` directory in the active game directory. Support
 
 ## External libraries
 
-Fabric API and Fabric Loader are the Minecraft mod platform dependencies. No third-party video decoder has been added yet. WATERMeDIA has been evaluated as a promising option, but its current published version matrix lists support through Minecraft 26.2 rather than 26.3, and it has separate API/binaries dependencies and non-commercial licensing conditions. It will not be integrated until the exact target version and distribution terms are suitable. The decoder choice will be validated against Minecraft 26.3, native-library packaging, and multiplayer streaming before it is introduced.
+Fabric API and Fabric Loader are the Minecraft mod platform dependencies. No third-party video decoder has been added yet. WATERMeDIA 3.0.4 now lists Minecraft 26.3 support and provides FFmpeg-backed playback, but it requires a separate WATERMeDIA: Binaries dependency. Its published licence restricts use to non-commercial purposes unless the maintainer grants separate commercial permission, and it imposes additional distribution and source-availability conditions. It is therefore not being integrated blindly. The project will remain on Minecraft 26.3 for now; a downgrade is unnecessary solely for decoder compatibility. Before adopting WATERMeDIA, its licence must be confirmed as suitable for this project's intended distribution. Otherwise, a decoder with compatible licensing will be used.
 
 ## Build
 
