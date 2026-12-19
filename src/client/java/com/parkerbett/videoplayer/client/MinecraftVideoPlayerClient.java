@@ -103,6 +103,7 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             VideoPlaybackManager.stopAll();
             ClientScreenSelections.clear();
+            ClientControlLinks.clear();
             ScreenLayoutCache.clear();
             VideoTextureManager.clear();
         });
