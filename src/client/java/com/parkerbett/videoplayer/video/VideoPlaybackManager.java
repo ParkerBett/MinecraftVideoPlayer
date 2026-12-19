@@ -204,6 +204,10 @@ public final class VideoPlaybackManager {
                 target = Math.min(target, this.durationMicros);
             }
             this.requestedSeek.set(target);
+            FFmpegAudioPlayer audio = this.audioPlayer;
+            if (audio != null) {
+                audio.seekTo(target);
+            }
             synchronized (this.monitor) {
                 this.monitor.notifyAll();
             }
@@ -237,6 +241,10 @@ public final class VideoPlaybackManager {
                             if (this.paused) {
                                 audio.pause();
                             }
+                            long pendingSeek = this.requestedSeek.get();
+                            if (pendingSeek != NO_SEEK_REQUEST) {
+                                audio.seekTo(pendingSeek);
+                            }
                         }
                     } catch (IOException exception) {
                         MinecraftVideoPlayerClient.LOGGER.warn(
@@ -253,10 +261,6 @@ public final class VideoPlaybackManager {
                     long seek = this.requestedSeek.getAndSet(NO_SEEK_REQUEST);
                     if (seek != NO_SEEK_REQUEST) {
                         decoder.seekTo(seek);
-                        FFmpegAudioPlayer audio = this.audioPlayer;
-                        if (audio != null) {
-                            audio.seekTo(seek);
-                        }
                         firstTimestamp = -1L;
                         playbackStartNanos = System.nanoTime();
                         pausedDurationNanos = 0L;
