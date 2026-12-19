@@ -3,22 +3,28 @@ package com.parkerbett.videoplayer.video;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
-import net.minecraft.core.BlockPos;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Owns the GPU textures used by video screens.
  *
- * Decoder threads only submit their latest frame. Texture creation and upload
- * happen during the client tick, outside the render pass.
+ * Expensive ARGB-to-NativeImage pixel copies run on a dedicated worker. Only
+ * texture creation, registration, and GPU uploads run on the Minecraft thread.
+ * Each texture keeps only its newest waiting frame, so a slow upload cannot
+ * create an ever-growing queue of stale video frames.
  */
 public final class VideoTextureManager {
     private static final ConcurrentHashMap<ScreenKey, DecodedVideoFrame> PENDING_FRAMES =
@@ -26,6 +32,11 @@ public final class VideoTextureManager {
     private static final Map<ScreenKey, TextureEntry> TEXTURES = new HashMap<>();
     private static final AtomicLong NEXT_TEXTURE_ID = new AtomicLong();
     private static final int MAX_ACTIVE_TEXTURES = 16;
+    private static final ExecutorService PIXEL_WORKER = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "MinecraftVideoPlayer-TextureWorker");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private VideoTextureManager() {
     }
@@ -50,7 +61,7 @@ public final class VideoTextureManager {
             ScreenKey key = pending.getKey();
             DecodedVideoFrame frame = pending.getValue();
             if (PENDING_FRAMES.remove(key, frame)) {
-                uploadFrame(minecraft, key, frame);
+                queueFrame(minecraft, key, frame);
             }
         }
     }
@@ -80,7 +91,7 @@ public final class VideoTextureManager {
             PENDING_FRAMES.remove(key);
             TextureEntry entry = TEXTURES.remove(key);
             if (entry != null) {
-                minecraft.getTextureManager().release(entry.identifier());
+                disposeEntry(minecraft, entry);
             }
         };
         if (minecraft.isSameThread()) {
@@ -95,7 +106,7 @@ public final class VideoTextureManager {
         Runnable clearTask = () -> {
             PENDING_FRAMES.clear();
             for (TextureEntry entry : TEXTURES.values()) {
-                minecraft.getTextureManager().release(entry.identifier());
+                disposeEntry(minecraft, entry);
             }
             TEXTURES.clear();
         };
@@ -106,11 +117,11 @@ public final class VideoTextureManager {
         }
     }
 
-    private static void uploadFrame(Minecraft minecraft, ScreenKey key, DecodedVideoFrame frame) {
+    private static void queueFrame(Minecraft minecraft, ScreenKey key, DecodedVideoFrame frame) {
         TextureEntry entry = TEXTURES.get(key);
         if (entry == null || entry.width() != frame.width() || entry.height() != frame.height()) {
             if (entry != null) {
-                minecraft.getTextureManager().release(entry.identifier());
+                disposeEntry(minecraft, entry);
             }
 
             if (TEXTURES.size() >= MAX_ACTIVE_TEXTURES) {
@@ -131,21 +142,65 @@ public final class VideoTextureManager {
             entry = new TextureEntry(identifier, texture, frame.width(), frame.height());
             TEXTURES.put(key, entry);
         }
-        entry.markUsed();
 
-        NativeImage pixels = entry.texture().getPixels();
-        if (pixels == null) {
+        entry.markUsed();
+        entry.pendingFrame.set(frame);
+        schedulePixelCopy(minecraft, key, entry);
+    }
+
+    private static void schedulePixelCopy(Minecraft minecraft, ScreenKey key, TextureEntry entry) {
+        if (entry.disposed || !entry.processing.compareAndSet(false, true)) {
             return;
         }
 
-        int[] argb = frame.pixelsForUpload();
-        int index = 0;
-        for (int y = 0; y < frame.height(); y++) {
-            for (int x = 0; x < frame.width(); x++) {
-                pixels.setPixel(x, y, argb[index++]);
+        PIXEL_WORKER.execute(() -> {
+            try {
+                DecodedVideoFrame frame;
+                while (!entry.disposed && (frame = entry.pendingFrame.getAndSet(null)) != null) {
+                    synchronized (entry) {
+                        if (entry.disposed) {
+                            break;
+                        }
+
+                        NativeImage pixels = entry.texture().getPixels();
+                        if (pixels == null) {
+                            continue;
+                        }
+
+                        int[] argb = frame.pixelsForUpload();
+                        int index = 0;
+                        for (int y = 0; y < frame.height(); y++) {
+                            for (int x = 0; x < frame.width(); x++) {
+                                pixels.setPixel(x, y, argb[index++]);
+                            }
+                        }
+                    }
+
+                    // GPU operations must remain on Minecraft's client/render thread.
+                    minecraft.execute(() -> {
+                        synchronized (entry) {
+                            if (!entry.disposed && TEXTURES.get(key) == entry) {
+                                entry.texture().upload();
+                            }
+                        }
+                    });
+                }
+            } finally {
+                entry.processing.set(false);
+                // A frame may have arrived between the final drain and clearing the flag.
+                if (!entry.disposed && entry.pendingFrame.get() != null) {
+                    schedulePixelCopy(minecraft, key, entry);
+                }
             }
+        });
+    }
+
+    private static void disposeEntry(Minecraft minecraft, TextureEntry entry) {
+        synchronized (entry) {
+            entry.disposed = true;
+            entry.pendingFrame.set(null);
+            minecraft.getTextureManager().release(entry.identifier());
         }
-        entry.texture().upload();
     }
 
     private static void evictLeastRecentlyUsed(Minecraft minecraft) {
@@ -160,7 +215,7 @@ public final class VideoTextureManager {
         if (oldestKey != null && oldestEntry != null) {
             TEXTURES.remove(oldestKey);
             PENDING_FRAMES.remove(oldestKey);
-            minecraft.getTextureManager().release(oldestEntry.identifier());
+            disposeEntry(minecraft, oldestEntry);
         }
     }
 
@@ -172,6 +227,9 @@ public final class VideoTextureManager {
         private final DynamicTexture texture;
         private final int width;
         private final int height;
+        private final AtomicReference<DecodedVideoFrame> pendingFrame = new AtomicReference<>();
+        private final AtomicBoolean processing = new AtomicBoolean();
+        private volatile boolean disposed;
         private long lastUsedNanos = System.nanoTime();
 
         private TextureEntry(Identifier identifier, DynamicTexture texture, int width, int height) {
