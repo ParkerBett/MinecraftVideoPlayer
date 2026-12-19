@@ -1,19 +1,28 @@
 # Minecraft Video Player
 
-A Fabric mod for Minecraft 26.3 that lets players build large in-world video screens, load local video files, and operate each screen from linked control blocks.
+A Fabric mod for Minecraft 26.3 that lets players build in-world video screens, load videos, and operate each screen from linked control blocks.
 
-## Current status
+## Planned and in-progress features
 
-The repository is being established. Gameplay features are being implemented in stages; this is not yet a playable release.
-
-## Planned features
-
-- A screen block that detects connected screen panels and renders one continuous picture across them.
-- Automatic screen dimensions, centred video, and preserved source aspect ratio (letterboxing/pillarboxing when needed).
-- A screen menu for choosing a video from the instance's `video_player/` folder.
+- A screen made from connected screen blocks, with one continuous picture across the assembled surface.
+- Automatic screen dimensions, centred video, and preserved source aspect ratio (letterboxing or pillarboxing when needed).
+- A screen menu for choosing a video from the active instance's `video_player/` folder.
 - Individually linked Play, Pause, Stop, Seek Forward, and Seek Backward control blocks.
 - Independent playback state for each screen.
-- Client-side video decoding and rendering, with server-synchronised playback commands.
+- Client-side decoding and rendering with server-authoritative playback state.
+- Optional server-hosted libraries, so multiplayer servers can provide videos without every player keeping a local copy.
+
+## Multiplayer modes
+
+**Local library:** Each client selects files from its own Minecraft instance's `video_player/` folder. The server synchronises playback commands and timestamps, but does not receive the local video.
+
+**Server library:** The server administrator places videos in the server's `video_player/` folder. The server advertises available titles and streams video data only to clients watching an authorised screen. Clients still decode and render the video locally. Streaming will be range-aware and buffered; it will not send full video files to every connected player.
+
+Server streaming is subject to bandwidth and server-resource limits. The implementation will include safeguards and configurable limits before this mode is considered production-ready.
+
+## Video files
+
+The mod creates a `video_player` directory in the active game directory. Supported formats will depend on the selected decoder backend; the initial file discovery layer recognises MP4, M4V, MKV, WebM, MOV, and AVI files.
 
 ## Target platform
 
@@ -22,23 +31,19 @@ The repository is being established. Gameplay features are being implemented in 
 - Java 25
 - Fabric API
 
-## Video files
+## External libraries
 
-The mod will create a `video_player` directory in the active game directory. Players will place supported video files there. Video files are local client assets and are not uploaded to a server.
+Fabric API and Fabric Loader are the Minecraft mod platform dependencies. No third-party video decoder has been added yet. The decoder choice will be validated against Minecraft 26.3, native-library packaging, and multiplayer streaming before it is introduced.
 
 ## Build
 
-Use JDK 25 and Gradle 9.7.1 or newer:
+Use JDK 25 and the included Gradle wrapper:
 
 ```sh
-gradle build
+./gradlew build
 ```
 
-The distributable jar will be written to `build/libs/`.
-
-## External video library
-
-The planned decoder is JavaCV backed by FFmpeg. The exact runtime packaging and supported formats will be documented once the first playback prototype has been validated.
+The distributable jars are written to `build/libs/`.
 
 ## License
 
