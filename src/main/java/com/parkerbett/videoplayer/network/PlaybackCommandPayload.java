@@ -7,7 +7,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-public record PlaybackCommandPayload(long screenPos, int actionId) implements CustomPacketPayload {
+public record PlaybackCommandPayload(long screenPos, int actionId, long positionMicros)
+        implements CustomPacketPayload {
     public static final Type<PlaybackCommandPayload> TYPE = new Type<>(
             Identifier.fromNamespaceAndPath(MinecraftVideoPlayer.MOD_ID, "playback_command")
     );
@@ -16,6 +17,7 @@ public record PlaybackCommandPayload(long screenPos, int actionId) implements Cu
             StreamCodec.composite(
                     ByteBufCodecs.VAR_LONG, PlaybackCommandPayload::screenPos,
                     ByteBufCodecs.VAR_INT, PlaybackCommandPayload::actionId,
+                    ByteBufCodecs.VAR_LONG, PlaybackCommandPayload::positionMicros,
                     PlaybackCommandPayload::new
             );
 
