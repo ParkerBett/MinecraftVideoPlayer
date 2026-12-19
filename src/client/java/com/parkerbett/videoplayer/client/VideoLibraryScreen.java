@@ -1,6 +1,5 @@
 package com.parkerbett.videoplayer.client;
 
-import com.parkerbett.videoplayer.video.ScreenLayout;
 import com.parkerbett.videoplayer.video.VideoLibrary;
 import com.parkerbett.videoplayer.video.VideoPlaybackManager;
 import net.minecraft.client.Minecraft;
@@ -29,11 +28,9 @@ public final class VideoLibraryScreen extends Screen {
     public VideoLibraryScreen(BlockPos screenPosition, Screen parent) {
         super(Component.literal("Select a video"));
         Minecraft minecraft = Minecraft.getInstance();
-        this.screenPosition = minecraft.level == null
-                ? screenPosition.immutable()
-                : ScreenLayout.discover(minecraft.level, screenPosition)
-                        .map(ScreenLayout::controllerPos)
-                        .orElse(screenPosition.immutable());
+        // Keep the exact linked block as the screen identity. Canonicalising
+        // to a recalculated corner would orphan selections after a resize.
+        this.screenPosition = screenPosition.immutable();
         this.parent = parent;
 
         List<Path> discovered;
