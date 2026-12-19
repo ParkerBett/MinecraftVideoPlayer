@@ -33,7 +33,7 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
             }
 
             Minecraft minecraft = Minecraft.getInstance();
-            minecraft.setScreen(new VideoLibraryScreen(hitResult.getBlockPos(), minecraft.screen));
+            minecraft.gui.setScreen(new VideoLibraryScreen(hitResult.getBlockPos(), minecraft.gui.screen()));
             return InteractionResult.SUCCESS;
         });
 
