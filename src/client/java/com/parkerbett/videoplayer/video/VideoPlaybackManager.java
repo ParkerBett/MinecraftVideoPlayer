@@ -309,10 +309,12 @@ public final class VideoPlaybackManager {
                         this.initialStartAtMicros, adjustedInitialPosition
                 )) {
                     this.currentTimestampMicros.set(adjustedInitialPosition);
-                    FFmpegAudioPlayer audio = this.audioPlayer;
-                    if (audio != null) {
-                        audio.seekTo(adjustedInitialPosition);
-                    }
+                }
+
+                FFmpegAudioPlayer audio = this.audioPlayer;
+                long pendingAudioSeek = this.requestedSeek.get();
+                if (audio != null && pendingAudioSeek != NO_SEEK_REQUEST) {
+                    audio.seekTo(pendingAudioSeek);
                 }
 
                 long firstTimestamp = -1L;
