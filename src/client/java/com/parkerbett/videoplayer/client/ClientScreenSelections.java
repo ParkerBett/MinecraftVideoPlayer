@@ -36,6 +36,7 @@ public final class ClientScreenSelections {
     }
 
     private static final Map<ScreenKey, String> SELECTED_VIDEOS = new ConcurrentHashMap<>();
+    private static Path loadedFile;
 
     private ClientScreenSelections() {
     }
@@ -45,6 +46,7 @@ public final class ClientScreenSelections {
         if (minecraft.level == null) {
             return;
         }
+        ensureLoaded();
 
         if (filename != null && !filename.isBlank() && !VideoLibrary.isSupportedVideoName(filename)) {
             return;
@@ -64,22 +66,39 @@ public final class ClientScreenSelections {
         if (minecraft.level == null) {
             return Optional.empty();
         }
+        ensureLoaded();
 
         ScreenKey key = new ScreenKey(minecraft.level.dimension(), pos.asLong());
         return Optional.ofNullable(SELECTED_VIDEOS.get(key));
     }
 
     public static void loadCurrentWorld() {
+        loadedFile = null;
+        ensureLoaded();
+    }
+
+    public static void clear() {
         SELECTED_VIDEOS.clear();
+        loadedFile = null;
+    }
+
+    private static void ensureLoaded() {
         Optional<Path> file = getSelectionFile();
-        if (file.isEmpty() || !Files.isRegularFile(file.get())) {
+        if (file.isEmpty() || file.get().equals(loadedFile)) {
+            return;
+        }
+
+        SELECTED_VIDEOS.clear();
+        loadedFile = file.get();
+        if (!Files.isRegularFile(loadedFile)) {
             return;
         }
 
         Properties properties = new Properties();
-        try (InputStream input = Files.newInputStream(file.get())) {
+        try (InputStream input = Files.newInputStream(loadedFile)) {
             properties.load(input);
         } catch (IOException exception) {
+            loadedFile = null;
             MinecraftVideoPlayerClient.LOGGER.warn("Could not load saved video screen selections", exception);
             return;
         }
@@ -104,15 +123,13 @@ public final class ClientScreenSelections {
         }
     }
 
-    public static void clear() {
-        SELECTED_VIDEOS.clear();
-    }
-
     private static void saveCurrentWorld() {
+        ensureLoaded();
         Optional<Path> file = getSelectionFile();
         if (file.isEmpty()) {
             return;
         }
+        loadedFile = file.get();
 
         Properties properties = new Properties();
         for (Map.Entry<ScreenKey, String> entry : SELECTED_VIDEOS.entrySet()) {
