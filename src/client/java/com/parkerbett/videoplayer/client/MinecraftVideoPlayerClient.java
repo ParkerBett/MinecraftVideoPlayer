@@ -1,9 +1,11 @@
 package com.parkerbett.videoplayer.client;
 
 import com.parkerbett.videoplayer.block.ModBlocks;
+import com.parkerbett.videoplayer.block.entity.ModBlockEntities;
 import com.parkerbett.videoplayer.video.VideoLibrary;
 import com.parkerbett.videoplayer.video.VideoTextureManager;
 import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -18,6 +20,7 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        BlockEntityRenderers.register(ModBlockEntities.VIDEO_SCREEN, VideoScreenRenderer::new);
         try {
             VideoLibrary.initialize();
             LOGGER.info("Minecraft Video Player client initialised; video directory: {}",
@@ -45,6 +48,7 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ClientScreenSelections.clear();
+            ScreenLayoutCache.clear();
             VideoTextureManager.clear();
         });
     }
