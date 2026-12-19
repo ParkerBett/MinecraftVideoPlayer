@@ -168,10 +168,15 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
             VertexConsumer buffer,
             VideoScreenRenderState state
     ) {
-        vertex(buffer, pose, state.left, state.top, state.uLeft, state.vTop);
-        vertex(buffer, pose, state.right, state.top, state.uRight, state.vTop);
-        vertex(buffer, pose, state.right, state.bottom, state.uRight, state.vBottom);
-        vertex(buffer, pose, state.left, state.bottom, state.uLeft, state.vBottom);
+        // Keep the video surface aligned with the inset 12x12 block model.
+        float left = 0.125F + state.left * 0.75F;
+        float right = 0.125F + state.right * 0.75F;
+        float bottom = 0.125F + state.bottom * 0.75F;
+        float top = 0.125F + state.top * 0.75F;
+        vertex(buffer, pose, left, top, state.uLeft, state.vTop);
+        vertex(buffer, pose, right, top, state.uRight, state.vTop);
+        vertex(buffer, pose, right, bottom, state.uRight, state.vBottom);
+        vertex(buffer, pose, left, bottom, state.uLeft, state.vBottom);
     }
 
     private static void vertex(
