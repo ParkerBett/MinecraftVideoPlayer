@@ -2,7 +2,7 @@ package com.parkerbett.videoplayer.client;
 
 import com.parkerbett.videoplayer.video.ScreenLayout;
 import com.parkerbett.videoplayer.video.VideoLibrary;
-import com.parkerbett.videoplayer.video.VideoTextureManager;
+import com.parkerbett.videoplayer.video.VideoPlaybackManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -74,7 +74,7 @@ public final class VideoLibraryScreen extends Screen {
                 button -> {
                     Minecraft minecraft = Minecraft.getInstance();
                     if (minecraft.level != null) {
-                        VideoTextureManager.release(minecraft.level.dimension(), this.screenPosition);
+                        VideoPlaybackManager.stop(minecraft.level.dimension(), this.screenPosition);
                     }
                     ClientScreenSelections.select(this.screenPosition, "");
                     minecraft.gui.setScreen(this.parent);
