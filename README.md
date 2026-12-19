@@ -26,6 +26,16 @@ The FFmpeg CI smoke test generates an MP4 containing video and AAC audio, then v
 - Precise shared playback-position synchronisation across multiplayer clients.
 - Optional server-hosted libraries, so multiplayer servers can provide videos without every player keeping a local copy.
 
+## In-game test procedure
+
+1. Install the mod with Minecraft 26.3, Fabric Loader 0.20.1 or newer, Fabric API, and Java 25.
+2. Launch the game once so the mod creates the `video_player/` folder in the Minecraft instance directory. Put a supported video file in that folder.
+3. Place Video Screen blocks in a complete rectangle, all facing the same direction. Right-click any block in the assembled screen and choose the video.
+4. Place one or more physical control blocks near the screen. Shift-right-click each control, choose the target screen, then right-click normally to activate it. Shift-right-click again to change or remove its link.
+5. In multiplayer local-library mode, every viewer needs their own local copy of the video and must select it for that screen. The server broadcasts control commands, but precise playback-position synchronisation is not implemented yet.
+
+Play starts or resumes, Pause pauses, Stop clears the current playback, and the skip controls move ten seconds backward or forward.
+
 ## Multiplayer modes
 
 **Local library (partially implemented):** Each client selects files from its own Minecraft instance's `video_player/` folder. The server broadcasts control commands to nearby clients, but does not receive or distribute the local video. Precise timestamp synchronisation is still pending.
