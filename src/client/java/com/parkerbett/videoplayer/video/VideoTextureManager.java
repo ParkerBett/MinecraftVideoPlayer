@@ -179,14 +179,14 @@ public final class VideoTextureManager {
                     // Coalesce GPU uploads too: only one client-thread upload can be queued per texture.
                     if (entry.uploadQueued.compareAndSet(false, true)) {
                         minecraft.execute(() -> {
-                            try {
-                                synchronized (entry) {
+                            synchronized (entry) {
+                                try {
                                     if (!entry.disposed && TEXTURES.get(key) == entry) {
                                         entry.texture().upload();
                                     }
+                                } finally {
+                                    entry.uploadQueued.set(false);
                                 }
-                            } finally {
-                                entry.uploadQueued.set(false);
                             }
                         });
                     }
