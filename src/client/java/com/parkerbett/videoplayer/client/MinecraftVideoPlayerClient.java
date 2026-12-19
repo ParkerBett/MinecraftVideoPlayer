@@ -3,6 +3,7 @@ package com.parkerbett.videoplayer.client;
 import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.block.entity.ModBlockEntities;
 import com.parkerbett.videoplayer.video.VideoLibrary;
+import com.parkerbett.videoplayer.video.VideoPlaybackManager;
 import com.parkerbett.videoplayer.video.VideoTextureManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -47,6 +48,7 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
         );
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            VideoPlaybackManager.stopAll();
             ClientScreenSelections.clear();
             ScreenLayoutCache.clear();
             VideoTextureManager.clear();
