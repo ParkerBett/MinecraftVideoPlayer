@@ -96,8 +96,14 @@ public record ScreenLayout(
             return Optional.empty();
         }
 
+        BlockPos preferredController = visited.stream()
+                .filter(pos -> level.getBlockEntity(pos) instanceof ScreenBlockEntity screen
+                        && screen.isControllerAnchor())
+                .findFirst()
+                .orElse(null);
+
         return Optional.of(new ScreenLayout(
-                facing, right, width, height, minHorizontal, minY, visited
+                facing, right, width, height, minHorizontal, minY, visited, preferredController
         ));
     }
 
