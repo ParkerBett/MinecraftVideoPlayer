@@ -66,7 +66,9 @@ public final class ClientScreenSelections {
         if (minecraft.level == null) {
             return Optional.empty();
         }
-        ensureLoaded();
+        if (loadedFile == null) {
+            ensureLoaded();
+        }
 
         ScreenKey key = new ScreenKey(minecraft.level.dimension(), pos.asLong());
         return Optional.ofNullable(SELECTED_VIDEOS.get(key));
