@@ -228,8 +228,10 @@ public final class ModNetworking {
             }
 
             BlockPos screenPos = BlockPos.of(payload.screenPos());
-            if (player.distanceToSqr(Vec3.atCenterOf(screenPos)) > PLAYBACK_BROADCAST_RANGE_SQUARED
-                    || !level.hasChunkAt(screenPos)
+            // A player may be operating a named screen from a distant
+            // control panel, so completion is validated against the server
+            // playback timeline rather than the player's distance to the screen.
+            if (!level.hasChunkAt(screenPos)
                     || !level.getBlockState(screenPos).is(ModBlocks.VIDEO_SCREEN)
                     || payload.durationMicros() <= 0L) {
                 return;
