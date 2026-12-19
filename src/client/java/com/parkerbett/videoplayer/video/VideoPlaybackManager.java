@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
@@ -74,6 +75,12 @@ public final class VideoPlaybackManager {
 
         session.start();
         return true;
+    }
+
+    /** True while the first few frames are being decoded for a new playback session. */
+    public static boolean isBuffering(ResourceKey<Level> dimension, BlockPos screenAnchor) {
+        PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
+        return session != null && session.buffering;
     }
 
     public static boolean pause(ResourceKey<Level> dimension, BlockPos screenAnchor) {
@@ -202,6 +209,7 @@ public final class VideoPlaybackManager {
         private final AtomicLong currentTimestampMicros = new AtomicLong();
         private volatile boolean running = true;
         private volatile boolean paused;
+        private volatile boolean buffering = true;
         private volatile boolean videoFinished;
         private volatile long durationMicros;
         private volatile FFmpegAudioPlayer audioPlayer;
@@ -307,9 +315,8 @@ public final class VideoPlaybackManager {
                         FFmpegAudioPlayer audio = new FFmpegAudioPlayer(this.file);
                         if (audio.start()) {
                             this.audioPlayer = audio;
-                            if (this.paused) {
-                                audio.pause();
-                            }
+                            // Keep audio silent until the initial video frames are ready.
+                            audio.pause();
                         }
                     } catch (IOException exception) {
                         MinecraftVideoPlayerClient.LOGGER.warn(
@@ -334,6 +341,23 @@ public final class VideoPlaybackManager {
                     audio.seekTo(pendingAudioSeek);
                 }
 
+                ArrayDeque<DecodedVideoFrame> initialBuffer = new ArrayDeque<>();
+                boolean reachedEndWhileBuffering = false;
+                final int targetBufferedFrames = 5;
+                while (this.running && initialBuffer.size() < targetBufferedFrames) {
+                    DecodedVideoFrame bufferedFrame = decoder.readNextFrame();
+                    if (bufferedFrame == null) {
+                        reachedEndWhileBuffering = true;
+                        break;
+                    }
+                    initialBuffer.addLast(bufferedFrame);
+                }
+                this.buffering = false;
+                audio = this.audioPlayer;
+                if (audio != null && !this.paused) {
+                    audio.resume();
+                }
+
                 long firstTimestamp = -1L;
                 long playbackStartNanos = 0L;
                 long pausedDurationNanos = 0L;
@@ -348,7 +372,10 @@ public final class VideoPlaybackManager {
                         this.currentTimestampMicros.set(seek);
                     }
 
-                    DecodedVideoFrame frame = decoder.readNextFrame();
+                    DecodedVideoFrame frame = initialBuffer.pollFirst();
+                    if (frame == null && !reachedEndWhileBuffering) {
+                        frame = decoder.readNextFrame();
+                    }
                     if (frame == null) {
                         break;
                     }
