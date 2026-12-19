@@ -126,6 +126,7 @@ public final class ClientScreenSelections {
         }
 
         SELECTED_VIDEOS.clear();
+        SCREEN_NAMES.clear();
         loadedFile = file.get();
         if (!Files.isRegularFile(loadedFile)) {
             return;
@@ -162,7 +163,6 @@ public final class ClientScreenSelections {
                 MinecraftVideoPlayerClient.LOGGER.warn("Ignoring an invalid saved screen entry: {}", key);
             }
         }
-    }
     }
 
     private static void saveCurrentWorld() {
