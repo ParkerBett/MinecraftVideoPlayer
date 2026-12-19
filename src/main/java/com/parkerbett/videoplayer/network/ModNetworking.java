@@ -82,18 +82,17 @@ public final class ModNetworking {
             }
 
             BlockPos screenPos = BlockPos.of(payload.screenPos());
-            // Named screens may be anywhere in the loaded world. Only the
-            // physical control itself must be within interaction range.
-            if (!level.hasChunkAt(screenPos)) {
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                        "The named screen is not currently loaded. Visit it once, then link the control again."
-                ));
-                return;
-            }
-
-            Optional<ScreenLayout> layout = ScreenLayout.discover(level, screenPos);
-            if (layout.isEmpty() || !layout.get().controllerPos().equals(screenPos)) {
-                return;
+            // Store the selected screen position even if its chunk is unloaded.
+            // The target is validated when it is available, and controls can be
+            // installed far away without requiring the screen to stay loaded.
+            if (level.hasChunkAt(screenPos)) {
+                Optional<ScreenLayout> layout = ScreenLayout.discover(level, screenPos);
+                if (layout.isEmpty() || !layout.get().controllerPos().equals(screenPos)) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                            "That position is not a valid video screen."
+                    ));
+                    return;
+                }
             }
 
             control.setLinkedScreen(screenPos);
@@ -126,6 +125,16 @@ public final class ModNetworking {
 
             BlockPos screenPos = linkedScreen.get();
             ControlAction action = controlBlock.getAction();
+
+            // A named target may be in an unloaded chunk. Keep the link intact
+            // and ask the player to load the screen area rather than treating the
+            // saved target as a broken link.
+            if (!level.hasChunkAt(screenPos)) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "The linked screen is not currently loaded. Load its area before using this control."
+                ));
+                return;
+            }
 
             // A screen can be reshaped or partly dismantled while playing. Its
             // former anchor may no longer describe a valid rectangle, but STOP
