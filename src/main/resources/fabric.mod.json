@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "minecraft_video_player",
   "version": "${version}",
-  "name": "Minecraft Video Player",
-  "description": "Build in-world video screens and control locally loaded videos.",
+  "name": "Parker's Cinema Screens",
+  "description": "Build large in-world cinema screens and control locally loaded videos.",
   "authors": ["ParkerBett"],
   "contact": {
     "sources": "https://github.com/ParkerBett/MinecraftVideoPlayer"
