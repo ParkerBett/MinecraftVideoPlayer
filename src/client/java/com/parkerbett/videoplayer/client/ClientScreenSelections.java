@@ -42,7 +42,7 @@ public final class ClientScreenSelections {
             return Optional.empty();
         }
 
-        ScreenKey key = new ScreenKey(minecraft.level.dimension().location(), pos.asLong());
+        ScreenKey key = new ScreenKey(minecraft.level.dimension(), pos.asLong());
         return Optional.ofNullable(SELECTED_VIDEOS.get(key));
     }
 
