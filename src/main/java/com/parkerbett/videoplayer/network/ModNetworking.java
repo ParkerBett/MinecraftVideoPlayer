@@ -152,7 +152,7 @@ public final class ModNetworking {
             // former anchor may no longer describe a valid rectangle, but STOP
             // must still be able to terminate the session stored under that key.
             Optional<ScreenLayout> layout = ScreenLayout.discover(level, screenPos);
-            if (layout.isEmpty() || !layout.get().controllerPos().equals(screenPos)) {
+            if (layout.isEmpty() || !layout.get().blocks().contains(screenPos)) {
                 if (action == ControlAction.STOP) {
                     PlaybackKey staleKey = new PlaybackKey(level.dimension(), screenPos.asLong());
                     PlaybackTimeline staleState = PLAYBACK_STATES.remove(staleKey);
@@ -177,6 +177,15 @@ public final class ModNetworking {
                     ));
                 }
                 return;
+            }
+
+            // Existing links may point to the screen's previous calculated
+            // corner. If that block is still part of the resized screen, adopt
+            // it as the persistent anchor instead of forcing the user to relink.
+            for (BlockPos screenBlock : layout.get().blocks()) {
+                if (level.getBlockEntity(screenBlock) instanceof com.parkerbett.videoplayer.block.entity.ScreenBlockEntity screenEntity) {
+                    screenEntity.setControllerAnchor(screenBlock.equals(screenPos));
+                }
             }
 
             long now = System.nanoTime();
@@ -313,7 +322,7 @@ public final class ModNetworking {
                 }
 
                 Optional<ScreenLayout> currentLayout = ScreenLayout.discover(level, screenPos);
-                if (currentLayout.isEmpty() || !currentLayout.get().controllerPos().equals(screenPos)) {
+                if (currentLayout.isEmpty() || !currentLayout.get().blocks().contains(screenPos)) {
                     state.stop();
                     PLAYBACK_STATES.remove(key, state);
                     broadcastStop(level, screenPos);
