@@ -79,6 +79,7 @@ public final class ControlLinkScreen extends Screen {
             this.addRenderableWidget(Button.builder(
                     Component.literal(label),
                     button -> {
+                        ClientControlLinks.setLinked(this.controlPosition, true);
                         ClientPlayNetworking.send(new LinkControlPayload(
                                 this.controlPosition.asLong(),
                                 target.asLong()
@@ -91,6 +92,7 @@ public final class ControlLinkScreen extends Screen {
         this.addRenderableWidget(Button.builder(
                 Component.literal("Unlink control"),
                 button -> {
+                    ClientControlLinks.setLinked(this.controlPosition, false);
                     ClientPlayNetworking.send(new LinkControlPayload(
                             this.controlPosition.asLong(),
                             Long.MIN_VALUE
