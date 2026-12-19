@@ -31,6 +31,7 @@ public final class ModBlockEntities {
             CONTROL_ID,
             FabricBlockEntityTypeBuilder.create(
                     ControlBlockEntity::new,
+                    ModBlocks.SCREEN_CONTROLLER,
                     ModBlocks.PLAY_CONTROL,
                     ModBlocks.PAUSE_CONTROL,
                     ModBlocks.STOP_CONTROL,
