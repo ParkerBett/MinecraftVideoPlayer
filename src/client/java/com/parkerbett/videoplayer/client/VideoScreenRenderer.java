@@ -7,6 +7,7 @@ import org.joml.Matrix4f;
 import com.parkerbett.videoplayer.block.entity.ScreenBlockEntity;
 import com.parkerbett.videoplayer.video.ScreenLayout;
 import com.parkerbett.videoplayer.video.VideoTextureManager;
+import com.parkerbett.videoplayer.video.VideoPlaybackManager;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -47,6 +48,7 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
                 blockEntity, state, partialTicks, cameraPosition, breakProgress
         );
         state.visible = false;
+        state.buffering = false;
 
         Level level = blockEntity.getLevel();
         if (level == null) {
@@ -62,6 +64,18 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
 
         ScreenLayout layout = foundLayout.get();
         BlockPos controller = layout.controllerPos();
+        state.facing = layout.facing();
+        if (VideoPlaybackManager.isBuffering(level.dimension(), controller)) {
+            state.visible = true;
+            state.buffering = true;
+            state.texture = Identifier.fromNamespaceAndPath("minecraft", "block/black_concrete");
+            state.left = 0.125F;
+            state.right = 0.875F;
+            state.bottom = 0.125F;
+            state.top = 0.875F;
+            state.loadingPhase = (System.nanoTime() % 1_200_000_000L) / 1_200_000_000.0F;
+            return;
+        }
 
         // The live texture is the source of truth while playing. Do not gate
         // rendering on the picker selection cache: that cache can be refreshed
@@ -160,6 +174,20 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
                 RenderTypes.entityCutout(state.texture),
                 (pose, buffer) -> submitQuad(pose, buffer, state)
         );
+        if (state.buffering) {
+            Identifier barTexture = Identifier.fromNamespaceAndPath("minecraft", "block/light_blue_concrete");
+            float barWidth = 0.16F;
+            float barLeft = 0.42F + state.loadingPhase * 0.42F;
+            if (barLeft + barWidth > 0.875F) {
+                barLeft = 0.125F + (barLeft + barWidth - 0.875F);
+            }
+            float left = barLeft;
+            submitNodeCollector.submitCustomGeometry(
+                    poseStack,
+                    RenderTypes.entityCutout(barTexture),
+                    (pose, buffer) -> submitPlainQuad(pose, buffer, left, 0.47F, left + barWidth, 0.53F)
+            );
+        }
         poseStack.popPose();
     }
 
@@ -177,6 +205,20 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
         vertex(buffer, pose, right, top, state.uRight, state.vTop);
         vertex(buffer, pose, right, bottom, state.uRight, state.vBottom);
         vertex(buffer, pose, left, bottom, state.uLeft, state.vBottom);
+    }
+
+    private static void submitPlainQuad(
+            PoseStack.Pose pose,
+            VertexConsumer buffer,
+            float left,
+            float bottom,
+            float right,
+            float top
+    ) {
+        vertex(buffer, pose, left, top, 0.0F, 0.0F);
+        vertex(buffer, pose, right, top, 1.0F, 0.0F);
+        vertex(buffer, pose, right, bottom, 1.0F, 1.0F);
+        vertex(buffer, pose, left, bottom, 0.0F, 1.0F);
     }
 
     private static void vertex(
