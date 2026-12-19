@@ -1,0 +1,188 @@
+package com.parkerbett.videoplayer.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.parkerbett.videoplayer.block.entity.ScreenBlockEntity;
+import com.parkerbett.videoplayer.video.ScreenLayout;
+import com.parkerbett.videoplayer.video.VideoTextureManager;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Optional;
+
+/**
+ * Draws one tile of the shared video texture on each screen block. Rendering
+ * per block keeps frustum culling correct even for large connected screens.
+ */
+public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, VideoScreenRenderState> {
+    public VideoScreenRenderer(BlockEntityRendererProvider.Context context) {
+    }
+
+    @Override
+    public VideoScreenRenderState createRenderState() {
+        return new VideoScreenRenderState();
+    }
+
+    @Override
+    public void extractRenderState(
+            ScreenBlockEntity blockEntity,
+            VideoScreenRenderState state,
+            float partialTicks,
+            Vec3 cameraPosition,
+            ModelFeatureRenderer.CrumblingOverlay breakProgress
+    ) {
+        BlockEntityRenderer.super.extractRenderState(
+                blockEntity, state, partialTicks, cameraPosition, breakProgress
+        );
+        state.visible = false;
+
+        Level level = blockEntity.getLevel();
+        if (level == null) {
+            return;
+        }
+
+        Optional<ScreenLayout> foundLayout = ScreenLayoutCache.discover(
+                level, blockEntity.getBlockPos()
+        );
+        if (foundLayout.isEmpty()) {
+            return;
+        }
+
+        ScreenLayout layout = foundLayout.get();
+        BlockPos controller = layout.controllerPos();
+        if (ClientScreenSelections.getSelected(controller).isEmpty()) {
+            return;
+        }
+
+        Optional<Identifier> texture = VideoTextureManager.getTexture(
+                level.dimension(), controller
+        );
+        Optional<VideoTextureManager.VideoTextureSize> textureSize =
+                VideoTextureManager.getSize(level.dimension(), controller);
+        if (texture.isEmpty() || textureSize.isEmpty()) {
+            return;
+        }
+
+        double screenWidth = layout.width();
+        double screenHeight = layout.height();
+        double screenAspect = screenWidth / screenHeight;
+        double videoAspect = textureSize.get().aspectRatio();
+
+        double displayWidth;
+        double displayHeight;
+        double displayLeft;
+        double displayBottom;
+
+        if (videoAspect >= screenAspect) {
+            displayWidth = screenWidth;
+            displayHeight = displayWidth / videoAspect;
+            displayLeft = 0.0;
+            displayBottom = (screenHeight - displayHeight) / 2.0;
+        } else {
+            displayHeight = screenHeight;
+            displayWidth = displayHeight * videoAspect;
+            displayLeft = (screenWidth - displayWidth) / 2.0;
+            displayBottom = 0.0;
+        }
+
+        int horizontalIndex = layout.horizontalIndex(blockEntity.getBlockPos());
+        int verticalIndex = layout.verticalIndex(blockEntity.getBlockPos());
+
+        double localLeft = Math.max(0.0, displayLeft - horizontalIndex);
+        double localRight = Math.min(1.0, displayLeft + displayWidth - horizontalIndex);
+        double localBottom = Math.max(0.0, displayBottom - verticalIndex);
+        double localTop = Math.min(1.0, displayBottom + displayHeight - verticalIndex);
+
+        if (localLeft >= localRight || localBottom >= localTop) {
+            return;
+        }
+
+        state.texture = texture.get();
+        state.facing = layout.facing();
+        state.left = (float) localLeft;
+        state.right = (float) localRight;
+        state.bottom = (float) localBottom;
+        state.top = (float) localTop;
+        state.uLeft = (float) ((horizontalIndex + localLeft - displayLeft) / displayWidth);
+        state.uRight = (float) ((horizontalIndex + localRight - displayLeft) / displayWidth);
+        state.vTop = (float) (1.0 - (verticalIndex + localTop - displayBottom) / displayHeight);
+        state.vBottom = (float) (1.0 - (verticalIndex + localBottom - displayBottom) / displayHeight);
+        state.visible = true;
+    }
+
+    @Override
+    public void submit(
+            VideoScreenRenderState state,
+            PoseStack poseStack,
+            SubmitNodeCollector submitNodeCollector,
+            CameraRenderState camera
+    ) {
+        if (!state.visible || state.texture == null || state.facing == null) {
+            return;
+        }
+
+        poseStack.pushPose();
+        switch (state.facing) {
+            case SOUTH -> {
+                poseStack.translate(1.0, 0.0, 1.0);
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+            }
+            case EAST -> {
+                poseStack.translate(1.0, 0.0, 0.0);
+                poseStack.mulPose(Axis.YP.rotationDegrees(-90.0F));
+            }
+            case WEST -> {
+                poseStack.translate(0.0, 0.0, 1.0);
+                poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
+            }
+            default -> {
+            }
+        }
+        poseStack.translate(0.0, 0.0, -0.025);
+
+        submitNodeCollector.submitCustomGeometry(
+                poseStack,
+                RenderTypes.entityCutout(state.texture),
+                (pose, buffer) -> submitQuad(pose, buffer, state)
+        );
+        poseStack.popPose();
+    }
+
+    private static void submitQuad(
+            PoseStack.Pose pose,
+            VertexConsumer buffer,
+            VideoScreenRenderState state
+    ) {
+        vertex(buffer, pose, state.left, state.top, state.uLeft, state.vTop);
+        vertex(buffer, pose, state.right, state.top, state.uRight, state.vTop);
+        vertex(buffer, pose, state.right, state.bottom, state.uRight, state.vBottom);
+        vertex(buffer, pose, state.left, state.bottom, state.uLeft, state.vBottom);
+    }
+
+    private static void vertex(
+            VertexConsumer buffer,
+            PoseStack.Pose pose,
+            float x,
+            float y,
+            float u,
+            float v
+    ) {
+        buffer.addVertex(pose, x, y, 0.0F)
+                .setColor(0xFFFFFFFF)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(0xF000F0)
+                .setNormal(pose, 0.0F, 0.0F, -1.0F);
+    }
+}
