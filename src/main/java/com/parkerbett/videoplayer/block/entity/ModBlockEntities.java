@@ -15,6 +15,10 @@ public final class ModBlockEntities {
             Registries.BLOCK_ENTITY_TYPE,
             Identifier.fromNamespaceAndPath(MinecraftVideoPlayer.MOD_ID, "video_screen")
     );
+    private static final ResourceKey<BlockEntityType<?>> CONTROL_ID = ResourceKey.create(
+            Registries.BLOCK_ENTITY_TYPE,
+            Identifier.fromNamespaceAndPath(MinecraftVideoPlayer.MOD_ID, "control")
+    );
 
     public static final BlockEntityType<ScreenBlockEntity> VIDEO_SCREEN = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
@@ -22,10 +26,23 @@ public final class ModBlockEntities {
             FabricBlockEntityTypeBuilder.create(ScreenBlockEntity::new, ModBlocks.VIDEO_SCREEN).build()
     );
 
+    public static final BlockEntityType<ControlBlockEntity> CONTROL = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            CONTROL_ID,
+            FabricBlockEntityTypeBuilder.create(
+                    ControlBlockEntity::new,
+                    ModBlocks.PLAY_CONTROL,
+                    ModBlocks.PAUSE_CONTROL,
+                    ModBlocks.STOP_CONTROL,
+                    ModBlocks.SKIP_FORWARD_CONTROL,
+                    ModBlocks.SKIP_BACKWARD_CONTROL
+            ).build()
+    );
+
     private ModBlockEntities() {
     }
 
     public static void initialize() {
-        // Loading this class registers the screen block entity type.
+        // Loading this class registers all block entity types.
     }
 }
