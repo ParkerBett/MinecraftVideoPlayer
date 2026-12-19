@@ -15,8 +15,8 @@ public final class MinecraftVideoPlayer implements ModInitializer {
     @Override
     public void onInitialize() {
         ModBlocks.initialize();
-        ModNetworking.initialize();
         ModBlockEntities.initialize();
+        ModNetworking.initialize();
         try {
             VideoLibrary.initialize();
             LOGGER.info("Video library directory: {}", VideoLibrary.getVideoDirectory());
