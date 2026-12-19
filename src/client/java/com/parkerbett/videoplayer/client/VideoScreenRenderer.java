@@ -62,10 +62,10 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
 
         ScreenLayout layout = foundLayout.get();
         BlockPos controller = layout.controllerPos();
-        if (ClientScreenSelections.getSelected(controller).isEmpty()) {
-            return;
-        }
 
+        // The live texture is the source of truth while playing. Do not gate
+        // rendering on the picker selection cache: that cache can be refreshed
+        // or cleared independently of an already-running playback session.
         Optional<Identifier> texture = VideoTextureManager.getTexture(
                 level.dimension(), controller
         );
