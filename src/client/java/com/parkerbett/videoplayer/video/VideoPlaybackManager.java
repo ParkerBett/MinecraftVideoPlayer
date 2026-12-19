@@ -25,9 +25,14 @@ public final class VideoPlaybackManager {
 
     /** Starts the selected local video, or resumes it if it is already paused. */
     public static boolean play(ResourceKey<Level> dimension, BlockPos screenAnchor) {
+        return play(dimension, screenAnchor, 0L);
+    }
+
+    public static boolean play(ResourceKey<Level> dimension, BlockPos screenAnchor, long startAtMicros) {
         ScreenKey key = new ScreenKey(dimension, screenAnchor);
         PlaybackSession existing = SESSIONS.get(key);
         if (existing != null) {
+            existing.seekTo(startAtMicros);
             existing.resume();
             return true;
         }
@@ -57,7 +62,7 @@ public final class VideoPlaybackManager {
             return false;
         }
 
-        PlaybackSession session = new PlaybackSession(key, file);
+        PlaybackSession session = new PlaybackSession(key, file, startAtMicros);
         PlaybackSession previous = SESSIONS.putIfAbsent(key, session);
         if (previous != null) {
             previous.resume();
@@ -83,6 +88,25 @@ public final class VideoPlaybackManager {
             return false;
         }
         session.resume();
+        return true;
+    }
+
+    public static boolean pauseAt(ResourceKey<Level> dimension, BlockPos screenAnchor, long positionMicros) {
+        PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
+        if (session == null) {
+            return false;
+        }
+        session.seekTo(positionMicros);
+        session.pause();
+        return true;
+    }
+
+    public static boolean seekTo(ResourceKey<Level> dimension, BlockPos screenAnchor, long positionMicros) {
+        PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
+        if (session == null) {
+            return false;
+        }
+        session.seekTo(positionMicros);
         return true;
     }
 
@@ -150,9 +174,13 @@ public final class VideoPlaybackManager {
         private volatile FFmpegAudioPlayer audioPlayer;
         private Thread thread;
 
-        private PlaybackSession(ScreenKey key, Path file) {
+        private PlaybackSession(ScreenKey key, Path file, long startAtMicros) {
             this.key = key;
             this.file = file;
+            if (startAtMicros > 0L) {
+                this.requestedSeek.set(startAtMicros);
+                this.currentTimestampMicros.set(startAtMicros);
+            }
         }
 
         private void start() {
@@ -199,10 +227,15 @@ public final class VideoPlaybackManager {
         }
 
         private void seekBy(long offsetMicros) {
-            long target = Math.max(0L, this.currentTimestampMicros.get() + offsetMicros);
+            this.seekTo(this.currentTimestampMicros.get() + offsetMicros);
+        }
+
+        private void seekTo(long positionMicros) {
+            long target = Math.max(0L, positionMicros);
             if (this.durationMicros > 0L) {
                 target = Math.min(target, this.durationMicros);
             }
+            this.currentTimestampMicros.set(target);
             this.requestedSeek.set(target);
             FFmpegAudioPlayer audio = this.audioPlayer;
             if (audio != null) {
