@@ -8,13 +8,13 @@ A Fabric mod for Minecraft 26.3 that lets players build in-world video screens, 
 - Bounded discovery of connected screen blocks, including rectangular-layout validation and a deterministic controller position for shared screen settings.
 - Automatic creation of the `video_player/` directory in both client instances and dedicated server game directories.
 - Video-file discovery for MP4, M4V, MKV, WebM, MOV, and AVI files, plus filename-only lookup that rejects paths, unsupported files, and symbolic links.
-- A client-side video picker opened by right-clicking a Video Screen. It lists files from the local `video_player/` folder and supports paging.
+- A separate Screen Controller block opens the video picker for a linked assembled screen. Video Screen blocks themselves are plain black blocks with no menu or interaction.
 - Client-local screen selections, kept separate from server block data so one player's local library is not imposed on other players.
 - A client-side FFmpeg decoder using JavaCV. It opens local video files, extracts ARGB video frames, reports stream metadata, and supports timestamp seeking. Decoded frames are capped at 1920×1080 to bound memory use.
 - Independent client-local playback sessions for assembled screens, with play, pause, stop, and ten-second skip operations. Up to eight screens can decode concurrently.
 - Dynamic video textures uploaded during render extraction, plus a block entity renderer that maps one continuous video image across each connected screen while preserving aspect ratio.
 - Audio playback through Java Sound using FFmpeg-decoded 16-bit PCM, with pause, resume, seek, and a silent-video fallback when system audio output is unavailable.
-- Five separate physical control blocks: Play, Pause, Stop, Skip Forward, and Skip Backward. Each control has a nearby-screen linking menu and can be re-linked or unlinked with shift-right-click.
+- Five separate physical playback buttons: Play, Pause, Stop, Skip Forward, and Skip Backward. A separate Screen Controller block handles video selection. The controller and each playback button can be linked to an assembled screen.
 - Per-screen video selections are saved separately for each singleplayer world or multiplayer server.
 - Server-validated control links and server-broadcast playback commands for nearby players. Each client uses its own selected local video file.
 
@@ -30,8 +30,9 @@ The FFmpeg CI smoke test generates an MP4 containing video and AAC audio, then v
 
 1. Install the mod with Minecraft 26.3, Fabric Loader 0.20.1 or newer, Fabric API, and Java 25.
 2. Launch the game once so the mod creates the `video_player/` folder in the Minecraft instance directory. Put a supported video file in that folder.
-3. Place Video Screen blocks in a complete rectangle, all facing the same direction. Right-click any block in the assembled screen and choose the video.
-4. Place one or more physical control blocks near the screen. Shift-right-click each control, choose the target screen, then right-click normally to activate it. Shift-right-click again to change or remove its link.
+3. Place Video Screen blocks in a complete rectangle, all facing the same direction. They appear as plain black blocks and have no menu.
+4. Place a Screen Controller nearby. Right-click it to link it to the assembled screen, then right-click it again to choose a local video. Shift-right-click it to change or remove its screen link.
+5. Place one or more physical playback buttons near the screen. Shift-right-click each button, choose the target screen, then right-click normally to activate it. Shift-right-click again to change or remove its link.
 5. In multiplayer local-library mode, every viewer needs their own local copy of the video and must select it for that screen. The server broadcasts control commands with an authoritative position and sends periodic drift corrections. For best results, each viewer should use an identical local copy of the video.
 
 Play starts or resumes, Pause pauses, Stop clears the current playback, and the skip controls move ten seconds backward or forward.
