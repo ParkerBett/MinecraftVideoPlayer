@@ -39,7 +39,9 @@ public record ScreenLayout(
         }
 
         Direction facing = originState.getValue(ScreenBlock.FACING);
-        Direction right = facing.getClockWise();
+        // From the viewer's side, the screen's horizontal right points counter-clockwise
+        // from the direction the screen faces (e.g. west when facing north).
+        Direction right = facing.getCounterClockWise();
         Set<BlockPos> visited = new HashSet<>();
         ArrayDeque<BlockPos> pending = new ArrayDeque<>();
         pending.add(origin);
