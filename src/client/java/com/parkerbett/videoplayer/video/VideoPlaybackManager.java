@@ -223,16 +223,6 @@ public final class VideoPlaybackManager {
                         this.currentTimestampMicros.set(seek);
                     }
 
-                    if (this.paused) {
-                        synchronized (this.monitor) {
-                            while (this.running && this.paused
-                                    && this.requestedSeek.get() == NO_SEEK_REQUEST) {
-                                this.monitor.wait();
-                            }
-                        }
-                        continue;
-                    }
-
                     DecodedVideoFrame frame = decoder.readNextFrame();
                     if (frame == null) {
                         break;
