@@ -6,7 +6,8 @@ public enum ControlAction {
     PAUSE,
     STOP,
     SKIP_FORWARD,
-    SKIP_BACKWARD;
+    SKIP_BACKWARD,
+    SYNC;
 
     public static ControlAction fromId(int id) {
         ControlAction[] values = values();
