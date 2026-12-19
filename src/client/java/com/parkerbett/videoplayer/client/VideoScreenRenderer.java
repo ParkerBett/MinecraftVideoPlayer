@@ -3,6 +3,7 @@ package com.parkerbett.videoplayer.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import org.joml.Matrix4f;
 import com.parkerbett.videoplayer.block.entity.ScreenBlockEntity;
 import com.parkerbett.videoplayer.video.ScreenLayout;
 import com.parkerbett.videoplayer.video.VideoTextureManager;
@@ -136,15 +137,15 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
         switch (state.facing) {
             case SOUTH -> {
                 poseStack.translate(1.0, 0.0, 1.0);
-                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+                poseStack.mulPose(new Matrix4f().rotation(Axis.YP.rotationDegrees(180.0F)));
             }
             case EAST -> {
                 poseStack.translate(1.0, 0.0, 0.0);
-                poseStack.mulPose(Axis.YP.rotationDegrees(-90.0F));
+                poseStack.mulPose(new Matrix4f().rotation(Axis.YP.rotationDegrees(-90.0F)));
             }
             case WEST -> {
                 poseStack.translate(0.0, 0.0, 1.0);
-                poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
+                poseStack.mulPose(new Matrix4f().rotation(Axis.YP.rotationDegrees(90.0F)));
             }
             default -> {
             }
