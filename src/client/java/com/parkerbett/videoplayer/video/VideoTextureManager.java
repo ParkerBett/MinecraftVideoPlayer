@@ -176,14 +176,20 @@ public final class VideoTextureManager {
                         }
                     }
 
-                    // GPU operations must remain on Minecraft's client/render thread.
-                    minecraft.execute(() -> {
-                        synchronized (entry) {
-                            if (!entry.disposed && TEXTURES.get(key) == entry) {
-                                entry.texture().upload();
+                    // Coalesce GPU uploads too: only one client-thread upload can be queued per texture.
+                    if (entry.uploadQueued.compareAndSet(false, true)) {
+                        minecraft.execute(() -> {
+                            try {
+                                synchronized (entry) {
+                                    if (!entry.disposed && TEXTURES.get(key) == entry) {
+                                        entry.texture().upload();
+                                    }
+                                }
+                            } finally {
+                                entry.uploadQueued.set(false);
                             }
-                        }
-                    });
+                        });
+                    }
                 }
             } finally {
                 entry.processing.set(false);
@@ -229,6 +235,7 @@ public final class VideoTextureManager {
         private final int height;
         private final AtomicReference<DecodedVideoFrame> pendingFrame = new AtomicReference<>();
         private final AtomicBoolean processing = new AtomicBoolean();
+        private final AtomicBoolean uploadQueued = new AtomicBoolean();
         private volatile boolean disposed;
         private long lastUsedNanos = System.nanoTime();
 
