@@ -9,6 +9,7 @@ import com.parkerbett.videoplayer.video.VideoLibrary;
 import com.parkerbett.videoplayer.video.VideoPlaybackManager;
 import com.parkerbett.videoplayer.network.ControlActionPayload;
 import com.parkerbett.videoplayer.network.GiveModItemsPayload;
+import com.parkerbett.videoplayer.network.LinkControlPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import com.parkerbett.videoplayer.video.VideoTextureManager;
 import net.fabricmc.api.ClientModInitializer;
@@ -82,6 +83,9 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
                             .or(() -> control.getLinkedScreen())
                             .orElse(null);
                     if (target != null) {
+                        // Reaffirm legacy links so the server records their
+                        // existing screen block as the persistent resize anchor.
+                        ClientPlayNetworking.send(new LinkControlPayload(position.asLong(), target.asLong()));
                         minecraft.gui.setScreen(new VideoLibraryScreen(target, minecraft.gui.screen()));
                     }
                 }
