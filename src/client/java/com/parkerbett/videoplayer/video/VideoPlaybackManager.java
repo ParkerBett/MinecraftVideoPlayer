@@ -2,6 +2,9 @@ package com.parkerbett.videoplayer.video;
 
 import com.parkerbett.videoplayer.client.ClientScreenSelections;
 import com.parkerbett.videoplayer.client.MinecraftVideoPlayerClient;
+import com.parkerbett.videoplayer.network.PlaybackFinishedPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -383,6 +386,16 @@ public final class VideoPlaybackManager {
                     } else {
                         audio.stop();
                     }
+                }
+                if (this.videoFinished && this.running && !decoderFailed && this.durationMicros > 0L) {
+                    Minecraft.getInstance().execute(() -> {
+                        if (Minecraft.getInstance().getConnection() != null) {
+                            ClientPlayNetworking.send(new PlaybackFinishedPayload(
+                                    this.key.position().asLong(),
+                                    this.durationMicros
+                            ));
+                        }
+                    });
                 }
                 this.running = false;
                 SESSIONS.remove(this.key, this);
