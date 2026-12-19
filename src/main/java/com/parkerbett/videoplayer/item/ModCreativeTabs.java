@@ -30,6 +30,7 @@ public final class ModCreativeTabs {
                         .icon(() -> new ItemStack(ModBlocks.VIDEO_SCREEN))
                         .displayItems((parameters, output) -> {
                             output.accept(ModBlocks.VIDEO_SCREEN);
+                            output.accept(ModBlocks.SCREEN_CONTROLLER);
                             output.accept(ModBlocks.PLAY_CONTROL);
                             output.accept(ModBlocks.PAUSE_CONTROL);
                             output.accept(ModBlocks.STOP_CONTROL);
