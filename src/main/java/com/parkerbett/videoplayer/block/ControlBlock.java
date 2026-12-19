@@ -31,7 +31,7 @@ public final class ControlBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected VoxelShape getShape(
+    public VoxelShape getShape(
             BlockState state,
             BlockGetter level,
             BlockPos pos,
@@ -41,7 +41,7 @@ public final class ControlBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected VoxelShape getCollisionShape(
+    public VoxelShape getCollisionShape(
             BlockState state,
             BlockGetter level,
             BlockPos pos,
