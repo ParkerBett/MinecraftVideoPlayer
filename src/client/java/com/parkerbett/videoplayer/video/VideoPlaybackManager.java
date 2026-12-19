@@ -336,9 +336,12 @@ public final class VideoPlaybackManager {
                 }
 
                 FFmpegAudioPlayer audio = this.audioPlayer;
-                long pendingAudioSeek = this.requestedSeek.get();
-                if (audio != null && pendingAudioSeek != NO_SEEK_REQUEST) {
-                    audio.seekTo(pendingAudioSeek);
+                long pendingAudioSeek = this.requestedSeek.getAndSet(NO_SEEK_REQUEST);
+                if (pendingAudioSeek != NO_SEEK_REQUEST) {
+                    decoder.seekTo(pendingAudioSeek);
+                    if (audio != null) {
+                        audio.seekTo(pendingAudioSeek);
+                    }
                 }
 
                 ArrayDeque<DecodedVideoFrame> initialBuffer = new ArrayDeque<>();
