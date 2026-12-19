@@ -2,6 +2,7 @@ package com.parkerbett.videoplayer.client;
 
 import com.parkerbett.videoplayer.video.ScreenLayout;
 import com.parkerbett.videoplayer.video.VideoLibrary;
+import com.parkerbett.videoplayer.video.VideoTextureManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -71,8 +72,12 @@ public final class VideoLibraryScreen extends Screen {
         this.addRenderableWidget(Button.builder(
                 Component.literal("Clear selection"),
                 button -> {
+                    Minecraft minecraft = Minecraft.getInstance();
+                    if (minecraft.level != null) {
+                        VideoTextureManager.release(minecraft.level.dimension(), this.screenPosition);
+                    }
                     ClientScreenSelections.select(this.screenPosition, "");
-                    Minecraft.getInstance().gui.setScreen(this.parent);
+                    minecraft.gui.setScreen(this.parent);
                 }
         ).bounds(left, this.height - 82, 210, 20).build());
 
