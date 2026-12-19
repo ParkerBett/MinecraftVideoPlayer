@@ -116,13 +116,36 @@ public final class ModNetworking {
             }
 
             BlockPos screenPos = linkedScreen.get();
+            ControlAction action = controlBlock.getAction();
+
+            // A screen can be reshaped or partly dismantled while playing. Its
+            // former anchor may no longer describe a valid rectangle, but STOP
+            // must still be able to terminate the session stored under that key.
             Optional<ScreenLayout> layout = ScreenLayout.discover(level, screenPos);
             if (layout.isEmpty() || !layout.get().controllerPos().equals(screenPos)) {
-                control.setLinkedScreen(null);
+                if (action == ControlAction.STOP) {
+                    PlaybackKey staleKey = new PlaybackKey(level.dimension(), screenPos.asLong());
+                    PlaybackTimeline staleState = PLAYBACK_STATES.remove(staleKey);
+                    if (staleState != null) {
+                        staleState.stop();
+                    }
+                    PlaybackCommandPayload stop = new PlaybackCommandPayload(
+                            screenPos.asLong(),
+                            ControlAction.STOP.ordinal(),
+                            0L
+                    );
+                    for (ServerPlayer receiver : level.players()) {
+                        if (receiver.distanceToSqr(Vec3.atCenterOf(screenPos))
+                                <= PLAYBACK_BROADCAST_RANGE_SQUARED) {
+                            ServerPlayNetworking.send(receiver, stop);
+                        }
+                    }
+                } else {
+                    control.setLinkedScreen(null);
+                }
                 return;
             }
 
-            ControlAction action = controlBlock.getAction();
             long now = System.nanoTime();
             PlaybackTimeline state = PLAYBACK_STATES.computeIfAbsent(
                     new PlaybackKey(level.dimension(), screenPos.asLong()),
