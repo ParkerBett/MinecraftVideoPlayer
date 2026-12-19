@@ -1,9 +1,13 @@
 package com.parkerbett.videoplayer.client;
 
+import com.parkerbett.videoplayer.block.ControlBlock;
 import com.parkerbett.videoplayer.block.ModBlocks;
+import com.parkerbett.videoplayer.block.entity.ControlBlockEntity;
 import com.parkerbett.videoplayer.block.entity.ModBlockEntities;
 import com.parkerbett.videoplayer.video.VideoLibrary;
 import com.parkerbett.videoplayer.video.VideoPlaybackManager;
+import com.parkerbett.videoplayer.network.ControlActionPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import com.parkerbett.videoplayer.video.VideoTextureManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -11,6 +15,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
@@ -33,15 +38,34 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
             if (!level.isClientSide()
                     || hand != InteractionHand.MAIN_HAND
-                    || player.isSpectator()
-                    || !level.getBlockState(hitResult.getBlockPos()).is(ModBlocks.VIDEO_SCREEN)) {
+                    || player.isSpectator()) {
                 return InteractionResult.PASS;
             }
 
+            BlockPos position = hitResult.getBlockPos();
             Minecraft minecraft = Minecraft.getInstance();
-            minecraft.gui.setScreen(new VideoLibraryScreen(hitResult.getBlockPos(), minecraft.gui.screen()));
-            return InteractionResult.SUCCESS;
+            if (level.getBlockState(position).is(ModBlocks.VIDEO_SCREEN)) {
+                minecraft.gui.setScreen(new VideoLibraryScreen(position, minecraft.gui.screen()));
+                return InteractionResult.SUCCESS;
+            }
+
+            if (level.getBlockState(position).getBlock() instanceof ControlBlock) {
+                if (!(level.getBlockEntity(position) instanceof ControlBlockEntity control)) {
+                    return InteractionResult.PASS;
+                }
+
+                if (player.isShiftKeyDown() || control.getLinkedScreen().isEmpty()) {
+                    minecraft.gui.setScreen(new ControlLinkScreen(position, minecraft.gui.screen()));
+                } else {
+                    ClientPlayNetworking.send(new ControlActionPayload(position.asLong()));
+                }
+                return InteractionResult.SUCCESS;
+            }
+
+            return InteractionResult.PASS;
         });
+
+        ModNetworkingClient.initialize();
 
         LevelExtractionEvents.END_EXTRACTION.register(
                 context -> VideoTextureManager.uploadPendingFrames()
