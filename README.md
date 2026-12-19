@@ -11,24 +11,25 @@ A Fabric mod for Minecraft 26.3 that lets players build in-world video screens, 
 - A client-side video picker opened by right-clicking a Video Screen. It lists files from the local `video_player/` folder and supports paging.
 - Client-local screen selections, kept separate from server block data so one player's local library is not imposed on other players.
 - A client-side FFmpeg decoder using JavaCV. It opens local video files, extracts ARGB video frames, reports stream metadata, and supports timestamp seeking. Decoded frames are capped at 1920×1080 to bound memory use.
+- Independent client-local playback sessions for assembled screens, with play, pause, stop, and ten-second skip operations. Up to eight screens can decode concurrently.
+- Dynamic video textures uploaded during render extraction, plus a block entity renderer that maps one continuous video image across each connected screen while preserving aspect ratio.
+- Five separate physical control blocks: Play, Pause, Stop, Skip Forward, and Skip Backward. Each control has a nearby-screen linking menu and can be re-linked or unlinked with shift-right-click.
+- Server-validated control links and server-broadcast playback commands for nearby players. Each client uses its own selected local video file.
 
-The decoder is not yet connected to playback controls or the screen renderer. Audio playback, playback scheduling, screen rendering, physical controls, persistent client-side selections, and multiplayer playback synchronisation/streaming are still in development.
+The FFmpeg decoder has an automated CI smoke test that generates a small MP4 and verifies that a real frame can be decoded. The mod has not yet had an in-game runtime test. Audio playback, persistent client-side selections, precise shared playback-position synchronisation, and server-hosted video streaming are still in development.
 
 ## Planned features
 
-- A screen made from connected screen blocks, with one continuous picture across the assembled surface.
-- Automatic screen dimensions, centred video, and preserved source aspect ratio (letterboxing or pillarboxing when needed).
 - Persistent per-screen video selections and a complete screen configuration menu.
-- Individually linked Play, Pause, Stop, Seek Forward, and Seek Backward control blocks.
-- Independent playback state for each screen.
-- Client-side decoding and rendering with server-authoritative playback state.
+- Audio playback with pause, resume, stop, and seek synchronised to video.
+- Precise shared playback-position synchronisation across multiplayer clients.
 - Optional server-hosted libraries, so multiplayer servers can provide videos without every player keeping a local copy.
 
 ## Multiplayer modes
 
-**Local library:** Each client selects files from its own Minecraft instance's `video_player/` folder. The server synchronises playback commands and timestamps, but does not receive the local video.
+**Local library (partially implemented):** Each client selects files from its own Minecraft instance's `video_player/` folder. The server broadcasts control commands to nearby clients, but does not receive or distribute the local video. Precise timestamp synchronisation is still pending.
 
-**Server library:** The server administrator places videos in the server's `video_player/` folder. The server advertises available titles and streams video data only to clients watching an authorised screen. Clients still decode and render the video locally. Streaming will be range-aware and buffered; it will not send full video files to every connected player.
+**Server library (planned):** The server administrator places videos in the server's `video_player/` folder. The server will advertise available titles and stream video data only to clients watching an authorised screen. Clients will still decode and render the video locally. Streaming will be range-aware and buffered; it will not send full video files to every connected player.
 
 Server streaming is subject to bandwidth and server-resource limits. The implementation will include safeguards and configurable limits before this mode is considered production-ready.
 
