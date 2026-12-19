@@ -209,7 +209,8 @@ public final class VideoPlaybackManager {
         private volatile boolean videoFinished;
         private volatile long durationMicros;
         private volatile FFmpegAudioPlayer audioPlayer;
-        private Thread thread;
+        private volatile Thread thread;
+        private volatile Thread decoderThread;
 
         private PlaybackSession(ScreenKey key, Path file, long startAtMicros) {
             this.key = key;
@@ -296,8 +297,9 @@ public final class VideoPlaybackManager {
             if (audio != null) {
                 audio.stop();
             }
-            if (this.thread != null) {
-                this.thread.interrupt();
+            Thread decoder = this.decoderThread;
+            if (decoder != null) {
+                decoder.interrupt();
             }
         }
 
@@ -346,7 +348,7 @@ public final class VideoPlaybackManager {
                 AtomicBoolean decoderFinished = new AtomicBoolean(false);
                 AtomicBoolean backgroundDecodeFailed = new AtomicBoolean(false);
                 AtomicLong decoderGeneration = new AtomicLong(-1L);
-                Thread decoderThread = new Thread(() -> {
+                this.decoderThread = new Thread(() -> {
                     try {
                         while (this.running) {
                             long generation = this.seekGeneration.get();
@@ -384,8 +386,8 @@ public final class VideoPlaybackManager {
                         decoderFinished.set(true);
                     }
                 }, "MinecraftVideoPlayer-Decoder-" + this.key.position().asLong());
-                decoderThread.setDaemon(true);
-                decoderThread.start();
+                this.decoderThread.setDaemon(true);
+                this.decoderThread.start();
 
                 long firstTimestamp = -1L;
                 long playbackStartNanos = 0L;
@@ -451,7 +453,7 @@ public final class VideoPlaybackManager {
                     this.currentTimestampMicros.set(frame.timestampMicros());
                 }
 
-                decoderThread.join();
+                this.decoderThread.join();
                 if (backgroundDecodeFailed.get()) {
                     decoderFailed = true;
                 }
