@@ -71,6 +71,10 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
                 context -> VideoTextureManager.uploadPendingFrames()
         );
 
+        ClientPlayConnectionEvents.JOIN.register(
+                (handler, sender, client) -> ClientScreenSelections.loadCurrentWorld()
+        );
+
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             VideoPlaybackManager.stopAll();
             ClientScreenSelections.clear();
