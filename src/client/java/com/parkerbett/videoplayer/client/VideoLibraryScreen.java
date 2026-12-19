@@ -15,7 +15,7 @@ import java.util.List;
 
 /** Client-side picker for the local video library. */
 public final class VideoLibraryScreen extends Screen {
-    private static final int PAGE_SIZE = 6;
+    private static final int PAGE_SIZE = 4;
 
     private final BlockPos screenPosition;
     private final Screen parent;
@@ -51,7 +51,7 @@ public final class VideoLibraryScreen extends Screen {
     protected void init() {
         super.init();
         int left = this.width / 2 - 105;
-        int firstY = 54;
+        int firstY = 60;
         int start = this.page * PAGE_SIZE;
         int end = Math.min(start + PAGE_SIZE, this.videos.size());
 
@@ -68,15 +68,13 @@ public final class VideoLibraryScreen extends Screen {
             ).bounds(left, buttonY, 210, 20).build());
         }
 
-        if (this.videos.isEmpty()) {
-            this.addRenderableWidget(Button.builder(
-                    Component.literal("Clear video selection"),
-                    button -> {
-                        ClientScreenSelections.select(this.screenPosition, "");
-                        Minecraft.getInstance().gui.setScreen(this.parent);
-                    }
-            ).bounds(left, firstY, 210, 20).build());
-        }
+        this.addRenderableWidget(Button.builder(
+                Component.literal("Clear selection"),
+                button -> {
+                    ClientScreenSelections.select(this.screenPosition, "");
+                    Minecraft.getInstance().gui.setScreen(this.parent);
+                }
+        ).bounds(left, this.height - 82, 210, 20).build());
 
         if (this.page > 0) {
             this.addRenderableWidget(Button.builder(
@@ -85,7 +83,7 @@ public final class VideoLibraryScreen extends Screen {
                         this.page--;
                         this.rebuildWidgets();
                     }
-            ).bounds(left, this.height - 30, 100, 20).build());
+            ).bounds(left, this.height - 56, 100, 20).build());
         }
 
         if (end < this.videos.size()) {
@@ -95,13 +93,13 @@ public final class VideoLibraryScreen extends Screen {
                         this.page++;
                         this.rebuildWidgets();
                     }
-            ).bounds(left + 110, this.height - 30, 100, 20).build());
+            ).bounds(left + 110, this.height - 56, 100, 20).build());
         }
 
         this.addRenderableWidget(Button.builder(
                 Component.literal("Done"),
                 button -> Minecraft.getInstance().gui.setScreen(this.parent)
-        ).bounds(this.width / 2 - 50, this.height - 56, 100, 20).build());
+        ).bounds(this.width / 2 - 50, this.height - 30, 100, 20).build());
     }
 
     @Override
@@ -117,8 +115,16 @@ public final class VideoLibraryScreen extends Screen {
                 this.font,
                 Component.literal("Local folder: video_player/"),
                 this.width / 2,
-                36,
+                34,
                 0xFFA0A0A0
+        );
+        String selected = ClientScreenSelections.getSelected(this.screenPosition).orElse("None");
+        graphics.centeredText(
+                this.font,
+                Component.literal("Selected: " + selected),
+                this.width / 2,
+                48,
+                0xFFFFFFFF
         );
 
         if (this.videos.isEmpty()) {
@@ -129,7 +135,7 @@ public final class VideoLibraryScreen extends Screen {
                     this.font,
                     Component.literal(message),
                     this.width / 2,
-                    86,
+                    96,
                     0xFFFF7777
             );
         }
