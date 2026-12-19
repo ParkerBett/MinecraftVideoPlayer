@@ -80,7 +80,15 @@ public final class VideoPlaybackManager {
     /** True while the first few frames are being decoded for a new playback session. */
     public static boolean isBuffering(ResourceKey<Level> dimension, BlockPos screenAnchor) {
         PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
-        return session != null && session.buffering;
+        if (session == null || !session.running) {
+            return false;
+        }
+        // Keep the loading display visible until the first decoded frame has
+        // actually made it through the asynchronous texture upload pipeline.
+        if (session.buffering && VideoTextureManager.getTexture(dimension, screenAnchor).isPresent()) {
+            session.buffering = false;
+        }
+        return session.buffering;
     }
 
     public static boolean pause(ResourceKey<Level> dimension, BlockPos screenAnchor) {
