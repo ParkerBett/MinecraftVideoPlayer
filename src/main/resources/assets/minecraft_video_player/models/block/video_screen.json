@@ -36,5 +36,35 @@
         }
       }
     }
-  ]
+  ],
+  "display": {
+    "firstperson_righthand": {
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    },
+    "firstperson_lefthand": {
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    },
+    "thirdperson_righthand": {
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    },
+    "thirdperson_lefthand": {
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    }
+  }
 }
