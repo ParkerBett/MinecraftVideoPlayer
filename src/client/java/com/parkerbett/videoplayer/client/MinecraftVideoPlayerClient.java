@@ -52,6 +52,10 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
                         .then(ClientCommandManager.literal("clear").executes(context -> {
                             try {
                                 int deleted = ClientScreenSelections.clearAllSaved();
+                                ClientControlLinks.clear();
+                                ScreenLayoutCache.clear();
+                                VideoPlaybackManager.stopAll();
+                                VideoTextureManager.clear();
                                 context.getSource().sendFeedback(Component.literal(
                                         "Cleared saved screen names and video selections from " + deleted + " saved world/server records."
                                 ));
