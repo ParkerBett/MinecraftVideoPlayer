@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "powered=false": {
       "model": "minecraft_video_player:block/skip_backward_control"
+    },
+    "powered=true": {
+      "model": "minecraft_video_player:block/skip_backward_control_pressed"
     }
   }
 }
