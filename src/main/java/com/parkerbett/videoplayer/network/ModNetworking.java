@@ -113,6 +113,9 @@ public final class ModNetworking {
 
             Optional<BlockPos> linkedScreen = control.getLinkedScreen();
             if (linkedScreen.isEmpty()) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "This playback button is not linked. Shift-right-click it to choose a screen."
+                ));
                 return;
             }
 
@@ -143,6 +146,9 @@ public final class ModNetworking {
                     }
                 } else {
                     control.setLinkedScreen(null);
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                            "The linked screen is no longer valid. Link this button to a screen again."
+                    ));
                 }
                 return;
             }
