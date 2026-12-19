@@ -110,13 +110,14 @@ public record ScreenLayout(
     }
 
     /**
-     * Returns the bottom-left block when looking directly at the screen.
-     * This deterministic position is the single storage point for settings
-     * shared by every block in the assembled screen.
+     * Returns a stable anchor for settings shared by the assembled screen.
+     * The anchor remains on the same physical corner as earlier builds, so
+     * correcting the viewer-facing horizontal direction does not orphan saved
+     * video selections or control links.
      */
     public BlockPos controllerPos() {
         return this.blocks.stream()
-                .filter(pos -> this.horizontalIndex(pos) == 0 && this.verticalIndex(pos) == 0)
+                .filter(pos -> this.horizontalIndex(pos) == this.width - 1 && this.verticalIndex(pos) == 0)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Screen layout has no controller position"));
     }
