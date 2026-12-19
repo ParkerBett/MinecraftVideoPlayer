@@ -28,11 +28,11 @@ public final class ModNetworkingClient {
 
                 BlockPos screenPos = BlockPos.of(payload.screenPos());
                 switch (action) {
-                    case PLAY -> VideoPlaybackManager.play(client.level.dimension(), screenPos);
-                    case PAUSE -> VideoPlaybackManager.pause(client.level.dimension(), screenPos);
+                    case PLAY -> VideoPlaybackManager.play(client.level.dimension(), screenPos, payload.positionMicros());
+                    case PAUSE -> VideoPlaybackManager.pauseAt(client.level.dimension(), screenPos, payload.positionMicros());
                     case STOP -> VideoPlaybackManager.stop(client.level.dimension(), screenPos);
-                    case SKIP_FORWARD -> VideoPlaybackManager.skipForward(client.level.dimension(), screenPos);
-                    case SKIP_BACKWARD -> VideoPlaybackManager.skipBackward(client.level.dimension(), screenPos);
+                    case SKIP_FORWARD -> VideoPlaybackManager.seekTo(client.level.dimension(), screenPos, payload.positionMicros());
+                    case SKIP_BACKWARD -> VideoPlaybackManager.seekTo(client.level.dimension(), screenPos, payload.positionMicros());
                 }
             });
         });
