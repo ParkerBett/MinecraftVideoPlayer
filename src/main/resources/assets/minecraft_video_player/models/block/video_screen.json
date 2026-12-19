@@ -1,7 +1,7 @@
 {
   "textures": {
-    "all": "minecraft:block/black_concrete",
-    "particle": "minecraft:block/black_concrete"
+    "all": "minecraft_video_player:block/screen_black",
+    "particle": "minecraft_video_player:block/screen_black"
   },
   "elements": [
     {

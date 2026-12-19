@@ -68,11 +68,17 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
         if (VideoPlaybackManager.isBuffering(level.dimension(), controller)) {
             state.visible = true;
             state.buffering = true;
-            state.texture = Identifier.fromNamespaceAndPath("minecraft", "block/black_concrete");
+            state.texture = Identifier.fromNamespaceAndPath("minecraft_video_player", "block/loading_screen");
+            int horizontalIndex = layout.horizontalIndex(blockEntity.getBlockPos());
+            int verticalIndex = layout.verticalIndex(blockEntity.getBlockPos());
             state.left = 0.0F;
             state.right = 1.0F;
             state.bottom = 0.0F;
             state.top = 1.0F;
+            state.uLeft = (float) (horizontalIndex + 1) / layout.width();
+            state.uRight = (float) horizontalIndex / layout.width();
+            state.vTop = 1.0F - (float) (verticalIndex + 1) / layout.height();
+            state.vBottom = 1.0F - (float) verticalIndex / layout.height();
             state.loadingPhase = (System.nanoTime() % 1_200_000_000L) / 1_200_000_000.0F;
             return;
         }

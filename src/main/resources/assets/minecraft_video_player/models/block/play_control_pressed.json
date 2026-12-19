@@ -3,7 +3,8 @@
   "textures": {
     "particle": "minecraft:block/deepslate_tiles",
     "base": "minecraft:block/deepslate_tiles",
-    "button": "minecraft:block/lime_concrete"
+    "button": "minecraft:block/lime_concrete",
+    "button_icons": "minecraft_video_player:block/control_icons"
   },
   "elements": [
     {
@@ -54,7 +55,13 @@
           "texture": "#button"
         },
         "up": {
-          "texture": "#button"
+          "uv": [
+            0,
+            0,
+            3.2,
+            16
+          ],
+          "texture": "#button_icons"
         },
         "north": {
           "texture": "#button"
