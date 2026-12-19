@@ -24,7 +24,7 @@ public final class ModBlocks {
 
     public static final Block VIDEO_SCREEN = register(
             VIDEO_SCREEN_ID,
-            Block::new,
+            ScreenBlock::new,
             BlockBehaviour.Properties.of().strength(2.0f, 6.0f)
     );
 
