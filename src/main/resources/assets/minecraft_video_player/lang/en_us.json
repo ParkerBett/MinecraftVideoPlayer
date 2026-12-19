@@ -1,5 +1,6 @@
 {
   "block.minecraft_video_player.video_screen": "Video Screen",
+  "block.minecraft_video_player.screen_controller": "Screen Controller",
   "block.minecraft_video_player.play_control": "Play Control",
   "block.minecraft_video_player.pause_control": "Pause Control",
   "block.minecraft_video_player.stop_control": "Stop Control",
