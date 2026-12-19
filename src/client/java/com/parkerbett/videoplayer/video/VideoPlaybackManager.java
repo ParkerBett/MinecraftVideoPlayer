@@ -363,7 +363,6 @@ public final class VideoPlaybackManager {
                     }
                     initialBuffer.addLast(bufferedFrame);
                 }
-                this.buffering = false;
                 audio = this.audioPlayer;
                 if (audio != null && !this.paused) {
                     audio.resume();
