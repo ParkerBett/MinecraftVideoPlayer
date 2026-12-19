@@ -36,6 +36,7 @@ public final class ClientScreenSelections {
     }
 
     private static final Map<ScreenKey, String> SELECTED_VIDEOS = new ConcurrentHashMap<>();
+    private static final Map<ScreenKey, String> SCREEN_NAMES = new ConcurrentHashMap<>();
     private static Path loadedFile;
 
     private ClientScreenSelections() {
@@ -74,6 +75,39 @@ public final class ClientScreenSelections {
         return Optional.ofNullable(SELECTED_VIDEOS.get(key));
     }
 
+    /** Saves a client-local display name for an assembled screen. */
+    public static void setName(BlockPos pos, String name) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) return;
+        ensureLoaded();
+        ScreenKey key = new ScreenKey(minecraft.level.dimension(), pos.asLong());
+        String safeName = name == null ? "" : name.trim();
+        if (safeName.length() > 32) safeName = safeName.substring(0, 32);
+        if (safeName.isBlank()) SCREEN_NAMES.remove(key); else SCREEN_NAMES.put(key, safeName);
+        saveCurrentWorld();
+    }
+
+    public static Optional<String> getName(BlockPos pos) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) return Optional.empty();
+        ensureLoaded();
+        return Optional.ofNullable(SCREEN_NAMES.get(new ScreenKey(minecraft.level.dimension(), pos.asLong())));
+    }
+
+    public static java.util.List<NamedScreen> getNamedScreens() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) return java.util.List.of();
+        ensureLoaded();
+        return SCREEN_NAMES.entrySet().stream()
+                .filter(entry -> entry.getKey().dimension().equals(minecraft.level.dimension()))
+                .map(entry -> new NamedScreen(BlockPos.of(entry.getKey().position()), entry.getValue()))
+                .sorted(java.util.Comparator.comparing(NamedScreen::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    public record NamedScreen(BlockPos position, String name) {
+        public NamedScreen { position = position.immutable(); }
+    }
     public static void loadCurrentWorld() {
         loadedFile = null;
         ensureLoaded();
@@ -81,6 +115,7 @@ public final class ClientScreenSelections {
 
     public static void clear() {
         SELECTED_VIDEOS.clear();
+        SCREEN_NAMES.clear();
         loadedFile = null;
     }
 
@@ -106,23 +141,28 @@ public final class ClientScreenSelections {
         }
 
         for (String key : properties.stringPropertyNames()) {
-            int separator = key.lastIndexOf('|');
-            if (separator <= 0 || separator == key.length() - 1) {
-                continue;
+            String propertyKey = key;
+            boolean isName = propertyKey.startsWith("name|");
+            if (propertyKey.startsWith("name|") || propertyKey.startsWith("video|")) {
+                propertyKey = propertyKey.substring(propertyKey.indexOf('|') + 1);
             }
-
+            int separator = propertyKey.lastIndexOf('|');
+            if (separator <= 0 || separator == propertyKey.length() - 1) continue;
             try {
-                Identifier dimensionId = Identifier.parse(key.substring(0, separator));
-                long position = Long.parseLong(key.substring(separator + 1));
-                String filename = properties.getProperty(key);
-                if (VideoLibrary.isSupportedVideoName(filename)) {
-                    ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, dimensionId);
-                    SELECTED_VIDEOS.put(new ScreenKey(dimension, position), filename);
+                Identifier dimensionId = Identifier.parse(propertyKey.substring(0, separator));
+                long position = Long.parseLong(propertyKey.substring(separator + 1));
+                String value = properties.getProperty(key);
+                ScreenKey screenKey = new ScreenKey(ResourceKey.create(Registries.DIMENSION, dimensionId), position);
+                if (isName) {
+                    if (value != null && !value.isBlank() && value.length() <= 32) SCREEN_NAMES.put(screenKey, value);
+                } else if (VideoLibrary.isSupportedVideoName(value)) {
+                    SELECTED_VIDEOS.put(screenKey, value);
                 }
             } catch (RuntimeException exception) {
-                MinecraftVideoPlayerClient.LOGGER.warn("Ignoring an invalid saved video selection entry: {}", key);
+                MinecraftVideoPlayerClient.LOGGER.warn("Ignoring an invalid saved screen entry: {}", key);
             }
         }
+    }
     }
 
     private static void saveCurrentWorld() {
@@ -135,7 +175,12 @@ public final class ClientScreenSelections {
 
         Properties properties = new Properties();
         for (Map.Entry<ScreenKey, String> entry : SELECTED_VIDEOS.entrySet()) {
-            String key = entry.getKey().dimension().identifier()
+            String key = "video|" + entry.getKey().dimension().identifier()
+                    + "|" + entry.getKey().position();
+            properties.setProperty(key, entry.getValue());
+        }
+        for (Map.Entry<ScreenKey, String> entry : SCREEN_NAMES.entrySet()) {
+            String key = "name|" + entry.getKey().dimension().identifier()
                     + "|" + entry.getKey().position();
             properties.setProperty(key, entry.getValue());
         }
