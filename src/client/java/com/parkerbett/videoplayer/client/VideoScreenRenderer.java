@@ -69,10 +69,10 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
             state.visible = true;
             state.buffering = true;
             state.texture = Identifier.fromNamespaceAndPath("minecraft", "block/black_concrete");
-            state.left = 0.125F;
-            state.right = 0.875F;
-            state.bottom = 0.125F;
-            state.top = 0.875F;
+            state.left = 0.0F;
+            state.right = 1.0F;
+            state.bottom = 0.0F;
+            state.top = 1.0F;
             state.loadingPhase = (System.nanoTime() % 1_200_000_000L) / 1_200_000_000.0F;
             return;
         }
