@@ -1,7 +1,13 @@
 package com.parkerbett.videoplayer.client;
 
+import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.video.VideoLibrary;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,5 +23,22 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
         } catch (Exception exception) {
             LOGGER.error("Could not initialise the video library directory", exception);
         }
+
+        UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
+            if (!level.isClientSide()
+                    || hand != InteractionHand.MAIN_HAND
+                    || player.isSpectator()
+                    || !level.getBlockState(hitResult.getBlockPos()).is(ModBlocks.VIDEO_SCREEN)) {
+                return InteractionResult.PASS;
+            }
+
+            Minecraft minecraft = Minecraft.getInstance();
+            minecraft.setScreen(new VideoLibraryScreen(hitResult.getBlockPos(), minecraft.screen));
+            return InteractionResult.SUCCESS;
+        });
+
+        ClientPlayConnectionEvents.DISCONNECT.register(
+                (handler, client) -> ClientScreenSelections.clear()
+        );
     }
 }
