@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 public final class VideoScreenRenderState extends BlockEntityRenderState {
     public boolean visible;
     public boolean buffering;
+    public boolean loadingIcon;
     public float loadingPhase;
     public Identifier texture;
     public Direction facing;
