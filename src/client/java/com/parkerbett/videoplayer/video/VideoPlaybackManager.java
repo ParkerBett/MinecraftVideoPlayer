@@ -372,6 +372,24 @@ public final class VideoPlaybackManager {
                         continue;
                     }
 
+                    // If FFmpeg falls behind (for example on a large or complex
+                    // video), do not rapidly upload every obsolete frame. Audio
+                    // continues on its own clock, so discard frames that are
+                    // already more than one frame interval behind that clock.
+                    // This lets the decoder catch up without a visible burst of
+                    // stale frames after a freeze.
+                    long elapsedPlaybackMicros = Math.max(
+                            0L,
+                            System.nanoTime() - playbackStartNanos - pausedDurationNanos
+                    ) / 1_000L;
+                    long expectedTimestampMicros = firstTimestamp + elapsedPlaybackMicros;
+                    long frameIntervalMicros = metadata.framesPerSecond() > 0.0
+                            ? Math.max(1L, Math.round(1_000_000.0 / metadata.framesPerSecond()))
+                            : 50_000L;
+                    if (frame.timestampMicros() + frameIntervalMicros < expectedTimestampMicros) {
+                        continue;
+                    }
+
                     VideoTextureManager.submitFrame(
                             this.key.dimension(),
                             this.key.position(),
