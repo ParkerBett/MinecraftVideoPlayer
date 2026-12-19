@@ -25,6 +25,7 @@ public final class VideoTextureManager {
             new ConcurrentHashMap<>();
     private static final Map<ScreenKey, TextureEntry> TEXTURES = new HashMap<>();
     private static final AtomicLong NEXT_TEXTURE_ID = new AtomicLong();
+    private static final int MAX_ACTIVE_TEXTURES = 16;
 
     private VideoTextureManager() {
     }
@@ -56,14 +57,20 @@ public final class VideoTextureManager {
 
     public static Optional<Identifier> getTexture(ResourceKey<Level> dimension, BlockPos screenAnchor) {
         TextureEntry entry = TEXTURES.get(new ScreenKey(dimension, screenAnchor.asLong()));
-        return entry == null ? Optional.empty() : Optional.of(entry.identifier());
+        if (entry == null) {
+            return Optional.empty();
+        }
+        entry.markUsed();
+        return Optional.of(entry.identifier());
     }
 
     public static Optional<VideoTextureSize> getSize(ResourceKey<Level> dimension, BlockPos screenAnchor) {
         TextureEntry entry = TEXTURES.get(new ScreenKey(dimension, screenAnchor.asLong()));
-        return entry == null
-                ? Optional.empty()
-                : Optional.of(new VideoTextureSize(entry.width(), entry.height()));
+        if (entry == null) {
+            return Optional.empty();
+        }
+        entry.markUsed();
+        return Optional.of(new VideoTextureSize(entry.width(), entry.height()));
     }
 
     public static void release(ResourceKey<Level> dimension, BlockPos screenAnchor) {
@@ -91,6 +98,10 @@ public final class VideoTextureManager {
                 minecraft.getTextureManager().release(entry.identifier());
             }
 
+            if (TEXTURES.size() >= MAX_ACTIVE_TEXTURES) {
+                evictLeastRecentlyUsed(minecraft);
+            }
+
             Identifier identifier = Identifier.fromNamespaceAndPath(
                     "minecraft_video_player",
                     "dynamic/screen_" + NEXT_TEXTURE_ID.incrementAndGet()
@@ -105,6 +116,7 @@ public final class VideoTextureManager {
             entry = new TextureEntry(identifier, texture, frame.width(), frame.height());
             TEXTURES.put(key, entry);
         }
+        entry.markUsed();
 
         NativeImage pixels = entry.texture().getPixels();
         if (pixels == null) {
@@ -121,10 +133,62 @@ public final class VideoTextureManager {
         entry.texture().upload();
     }
 
+    private static void evictLeastRecentlyUsed(Minecraft minecraft) {
+        ScreenKey oldestKey = null;
+        TextureEntry oldestEntry = null;
+        for (Map.Entry<ScreenKey, TextureEntry> candidate : TEXTURES.entrySet()) {
+            if (oldestEntry == null || candidate.getValue().lastUsedNanos() < oldestEntry.lastUsedNanos()) {
+                oldestKey = candidate.getKey();
+                oldestEntry = candidate.getValue();
+            }
+        }
+        if (oldestKey != null && oldestEntry != null) {
+            TEXTURES.remove(oldestKey);
+            PENDING_FRAMES.remove(oldestKey);
+            minecraft.getTextureManager().release(oldestEntry.identifier());
+        }
+    }
+
     private record ScreenKey(ResourceKey<Level> dimension, long position) {
     }
 
-    private record TextureEntry(Identifier identifier, DynamicTexture texture, int width, int height) {
+    private static final class TextureEntry {
+        private final Identifier identifier;
+        private final DynamicTexture texture;
+        private final int width;
+        private final int height;
+        private long lastUsedNanos = System.nanoTime();
+
+        private TextureEntry(Identifier identifier, DynamicTexture texture, int width, int height) {
+            this.identifier = identifier;
+            this.texture = texture;
+            this.width = width;
+            this.height = height;
+        }
+
+        private Identifier identifier() {
+            return this.identifier;
+        }
+
+        private DynamicTexture texture() {
+            return this.texture;
+        }
+
+        private int width() {
+            return this.width;
+        }
+
+        private int height() {
+            return this.height;
+        }
+
+        private long lastUsedNanos() {
+            return this.lastUsedNanos;
+        }
+
+        private void markUsed() {
+            this.lastUsedNanos = System.nanoTime();
+        }
     }
 
     public record VideoTextureSize(int width, int height) {
