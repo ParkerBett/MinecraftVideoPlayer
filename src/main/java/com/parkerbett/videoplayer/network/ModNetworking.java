@@ -7,16 +7,22 @@ import com.parkerbett.videoplayer.video.ScreenLayout;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class ModNetworking {
     private static final double CONTROL_USE_RANGE_SQUARED = 64.0 * 64.0;
     private static final double PLAYBACK_BROADCAST_RANGE_SQUARED = 128.0 * 128.0;
+    private static final long SKIP_INTERVAL_MICROS = 10_000_000L;
+    private static final Map<PlaybackKey, PlaybackState> PLAYBACK_STATES = new ConcurrentHashMap<>();
 
     private ModNetworking() {
     }
@@ -90,15 +96,105 @@ public final class ModNetworking {
                 return;
             }
 
-            PlaybackCommandPayload command = new PlaybackCommandPayload(
-                    screenPos.asLong(),
-                    controlBlock.getAction().ordinal()
+            ControlAction action = controlBlock.getAction();
+            long now = System.nanoTime();
+            PlaybackState state = PLAYBACK_STATES.computeIfAbsent(
+                    new PlaybackKey(level.dimension(), screenPos.asLong()),
+                    ignored -> new PlaybackState()
             );
+            boolean wasPlaying = state.isPlaying();
+            long positionMicros;
+
+            switch (action) {
+                case PLAY -> {
+                    state.play(now);
+                    positionMicros = state.positionAt(now);
+                }
+                case PAUSE -> {
+                    positionMicros = state.positionAt(now);
+                    state.pause(now);
+                }
+                case STOP -> {
+                    state.stop();
+                    positionMicros = 0L;
+                }
+                case SKIP_FORWARD -> {
+                    state.seek(now, SKIP_INTERVAL_MICROS);
+                    positionMicros = state.positionAt(now);
+                }
+                case SKIP_BACKWARD -> {
+                    state.seek(now, -SKIP_INTERVAL_MICROS);
+                    positionMicros = state.positionAt(now);
+                }
+                default -> {
+                    return;
+                }
+            }
+
+            boolean compensateForNetworkDelay = action == ControlAction.PLAY
+                    || (action == ControlAction.PAUSE && wasPlaying)
+                    || ((action == ControlAction.SKIP_FORWARD || action == ControlAction.SKIP_BACKWARD)
+                    && wasPlaying);
+
             for (ServerPlayer receiver : level.players()) {
                 if (receiver.distanceToSqr(Vec3.atCenterOf(screenPos)) <= PLAYBACK_BROADCAST_RANGE_SQUARED) {
-                    ServerPlayNetworking.send(receiver, command);
+                    long clientPosition = positionMicros;
+                    if (compensateForNetworkDelay) {
+                        long oneWayLatencyMicros = Math.max(0, receiver.connection.latency()) * 500L;
+                        clientPosition += oneWayLatencyMicros;
+                    }
+                    ServerPlayNetworking.send(receiver, new PlaybackCommandPayload(
+                            screenPos.asLong(),
+                            action.ordinal(),
+                            clientPosition
+                    ));
                 }
             }
         });
+    }
+
+    private record PlaybackKey(ResourceKey<Level> dimension, long screenPosition) {
+    }
+
+    private static final class PlaybackState {
+        private long positionMicros;
+        private long startedAtNanos;
+        private boolean playing;
+
+        private boolean isPlaying() {
+            return this.playing;
+        }
+
+        private long positionAt(long nowNanos) {
+            if (!this.playing) {
+                return this.positionMicros;
+            }
+            return this.positionMicros + Math.max(0L, nowNanos - this.startedAtNanos) / 1_000L;
+        }
+
+        private void play(long nowNanos) {
+            if (!this.playing) {
+                this.startedAtNanos = nowNanos;
+                this.playing = true;
+            }
+        }
+
+        private void pause(long nowNanos) {
+            this.positionMicros = this.positionAt(nowNanos);
+            this.playing = false;
+        }
+
+        private void stop() {
+            this.positionMicros = 0L;
+            this.startedAtNanos = 0L;
+            this.playing = false;
+        }
+
+        private void seek(long nowNanos, long offsetMicros) {
+            this.positionMicros = Math.max(0L, this.positionAt(nowNanos) + offsetMicros);
+            if (this.playing) {
+                this.startedAtNanos = nowNanos;
+            }
+        }
     }
 }
