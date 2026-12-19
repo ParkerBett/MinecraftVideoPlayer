@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
@@ -33,7 +34,29 @@ public final class ModNetworking {
         PayloadTypeRegistry.serverboundPlay().register(LinkControlPayload.TYPE, LinkControlPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ControlActionPayload.TYPE, ControlActionPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(PlaybackFinishedPayload.TYPE, PlaybackFinishedPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(GiveModItemsPayload.TYPE, GiveModItemsPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(PlaybackCommandPayload.TYPE, PlaybackCommandPayload.CODEC);
+
+        ServerPlayNetworking.registerGlobalReceiver(GiveModItemsPayload.TYPE, (payload, context) -> {
+            ServerPlayer player = context.player();
+            // This test shortcut is intentionally restricted to creative-mode players.
+            if (!player.getAbilities().instabuild) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "The test item key only works in Creative Mode."
+                ));
+                return;
+            }
+
+            player.getInventory().add(new ItemStack(ModBlocks.VIDEO_SCREEN));
+            player.getInventory().add(new ItemStack(ModBlocks.PLAY_CONTROL));
+            player.getInventory().add(new ItemStack(ModBlocks.PAUSE_CONTROL));
+            player.getInventory().add(new ItemStack(ModBlocks.STOP_CONTROL));
+            player.getInventory().add(new ItemStack(ModBlocks.SKIP_FORWARD_CONTROL));
+            player.getInventory().add(new ItemStack(ModBlocks.SKIP_BACKWARD_CONTROL));
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Received all Minecraft Video Player items."
+            ));
+        });
 
         ServerPlayNetworking.registerGlobalReceiver(LinkControlPayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
