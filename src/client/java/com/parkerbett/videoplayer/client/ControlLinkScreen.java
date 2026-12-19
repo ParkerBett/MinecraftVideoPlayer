@@ -66,7 +66,7 @@ public final class ControlLinkScreen extends Screen {
 
     @Override
     protected void init() {
-        this.clearWidgets();
+        super.init();
         int left = this.width / 2 - 105;
         int firstY = 60;
         int start = this.page * PAGE_SIZE;
