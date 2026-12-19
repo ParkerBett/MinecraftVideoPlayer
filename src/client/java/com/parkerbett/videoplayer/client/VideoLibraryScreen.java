@@ -1,0 +1,133 @@
+package com.parkerbett.videoplayer.client;
+
+import com.parkerbett.videoplayer.video.VideoLibrary;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+
+/** Client-side picker for the local video library. */
+public final class VideoLibraryScreen extends Screen {
+    private static final int PAGE_SIZE = 6;
+
+    private final BlockPos screenPosition;
+    private final Screen parent;
+    private final List<Path> videos;
+    private final String loadError;
+    private int page;
+
+    public VideoLibraryScreen(BlockPos screenPosition, Screen parent) {
+        super(Component.literal("Select a video"));
+        this.screenPosition = screenPosition.immutable();
+        this.parent = parent;
+
+        List<Path> discovered;
+        String error = "";
+        try {
+            discovered = VideoLibrary.findVideos();
+        } catch (IOException exception) {
+            discovered = List.of();
+            error = exception.getMessage() == null
+                    ? "Could not read the video_player folder"
+                    : exception.getMessage();
+        }
+        this.videos = discovered;
+        this.loadError = error;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        int left = this.width / 2 - 105;
+        int firstY = 54;
+        int start = this.page * PAGE_SIZE;
+        int end = Math.min(start + PAGE_SIZE, this.videos.size());
+
+        for (int index = start; index < end; index++) {
+            Path video = this.videos.get(index);
+            String filename = video.getFileName().toString();
+            int buttonY = firstY + (index - start) * 25;
+            this.addRenderableWidget(Button.builder(
+                    Component.literal(filename),
+                    button -> {
+                        ClientScreenSelections.select(this.screenPosition, filename);
+                        Minecraft.getInstance().setScreen(this.parent);
+                    }
+            ).bounds(left, buttonY, 210, 20).build());
+        }
+
+        if (this.videos.isEmpty()) {
+            this.addRenderableWidget(Button.builder(
+                    Component.literal("Clear video selection"),
+                    button -> {
+                        ClientScreenSelections.select(this.screenPosition, "");
+                        Minecraft.getInstance().setScreen(this.parent);
+                    }
+            ).bounds(left, firstY, 210, 20).build());
+        }
+
+        if (this.page > 0) {
+            this.addRenderableWidget(Button.builder(
+                    Component.literal("Previous"),
+                    button -> {
+                        this.page--;
+                        this.rebuildWidgets();
+                    }
+            ).bounds(left, this.height - 30, 100, 20).build());
+        }
+
+        if (end < this.videos.size()) {
+            this.addRenderableWidget(Button.builder(
+                    Component.literal("Next"),
+                    button -> {
+                        this.page++;
+                        this.rebuildWidgets();
+                    }
+            ).bounds(left + 110, this.height - 30, 100, 20).build());
+        }
+
+        this.addRenderableWidget(Button.builder(
+                Component.literal("Done"),
+                button -> Minecraft.getInstance().setScreen(this.parent)
+        ).bounds(this.width / 2 - 50, this.height - 56, 100, 20).build());
+    }
+
+    @Override
+    public void extractRenderState(
+            GuiGraphicsExtractor graphics,
+            int mouseX,
+            int mouseY,
+            float partialTick
+    ) {
+        this.extractBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.centeredText(this.font, this.title, this.width / 2, 20, 0xFFFFFF);
+        graphics.centeredText(
+                this.font,
+                Component.literal("Local folder: video_player/"),
+                this.width / 2,
+                36,
+                0xA0A0A0
+        );
+
+        if (this.videos.isEmpty()) {
+            String message = this.loadError.isEmpty()
+                    ? "No supported video files found."
+                    : this.loadError;
+            graphics.centeredText(
+                    this.font,
+                    Component.literal(message),
+                    this.width / 2,
+                    86,
+                    0xFF7777
+            );
+        }
+
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    }
+}
