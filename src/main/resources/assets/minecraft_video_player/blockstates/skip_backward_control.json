@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "minecraft_video_player:block/skip_backward_control"
+    }
+  }
+}
