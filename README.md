@@ -15,13 +15,14 @@ A Fabric mod for Minecraft 26.3 that lets players build in-world video screens, 
 - Dynamic video textures uploaded during render extraction, plus a block entity renderer that maps one continuous video image across each connected screen while preserving aspect ratio.
 - Audio playback through Java Sound using FFmpeg-decoded 16-bit PCM, with pause, resume, seek, and a silent-video fallback when system audio output is unavailable.
 - Five separate physical control blocks: Play, Pause, Stop, Skip Forward, and Skip Backward. Each control has a nearby-screen linking menu and can be re-linked or unlinked with shift-right-click.
+- Per-screen video selections are saved separately for each singleplayer world or multiplayer server.
 - Server-validated control links and server-broadcast playback commands for nearby players. Each client uses its own selected local video file.
 
-The FFmpeg CI smoke test generates an MP4 containing video and AAC audio, then verifies that a real video frame and 16-bit audio samples can be decoded. The mod has not yet had an in-game runtime test, and physical audio output still needs testing on a desktop client. Persistent client-side selections, precise shared playback-position synchronisation, and server-hosted video streaming are still in development.
+The FFmpeg CI smoke test generates an MP4 containing video and AAC audio, then verifies that a real video frame and 16-bit audio samples can be decoded. The mod has not yet had an in-game runtime test, and physical audio output still needs testing on a desktop client. Precise shared playback-position synchronisation and server-hosted video streaming are still in development.
 
 ## Planned features
 
-- Persistent per-screen video selections and a complete screen configuration menu.
+- A complete screen configuration menu with richer playback and display settings.
 - Precise shared playback-position synchronisation across multiplayer clients.
 - Optional server-hosted libraries, so multiplayer servers can provide videos without every player keeping a local copy.
 
