@@ -116,7 +116,7 @@ public final class ClientScreenSelections {
 
         Properties properties = new Properties();
         for (Map.Entry<ScreenKey, String> entry : SELECTED_VIDEOS.entrySet()) {
-            String key = entry.getKey().dimension().location()
+            String key = entry.getKey().dimension().identifier()
                     + "|" + entry.getKey().position();
             properties.setProperty(key, entry.getValue());
         }
