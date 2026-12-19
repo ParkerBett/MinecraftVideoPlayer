@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -48,6 +49,34 @@ public final class VideoLibrary {
                             path.getFileName().toString().toLowerCase(Locale.ROOT)))
                     .toList();
         }
+    }
+
+    /**
+     * Resolves a video by its filename only. Paths, directories, unsupported
+     * formats, and symbolic links are rejected so callers can safely use this
+     * method when handling screen selections or future streaming requests.
+     */
+    public static Optional<Path> findVideo(String filename) throws IOException {
+        if (filename == null || filename.isBlank()) {
+            return Optional.empty();
+        }
+
+        String safeName = filename.strip();
+        if (!safeName.equals(filename) || safeName.equals(".") || safeName.equals("..")
+                || safeName.contains("/") || safeName.contains("\\")
+                || safeName.indexOf('\0') >= 0) {
+            return Optional.empty();
+        }
+
+        Path candidate = VIDEO_DIRECTORY.resolve(safeName).normalize();
+        if (!candidate.getParent().equals(VIDEO_DIRECTORY.normalize())
+                || Files.isSymbolicLink(candidate)
+                || !Files.isRegularFile(candidate)
+                || !hasSupportedExtension(candidate)) {
+            return Optional.empty();
+        }
+
+        return Optional.of(candidate);
     }
 
     private static boolean hasSupportedExtension(Path path) {
