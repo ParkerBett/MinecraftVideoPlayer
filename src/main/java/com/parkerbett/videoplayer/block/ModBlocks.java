@@ -20,6 +20,12 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().strength(2.0f, 6.0f)
     );
 
+    public static final ScreenControllerBlock SCREEN_CONTROLLER = register(
+            itemId("screen_controller"),
+            ScreenControllerBlock::new,
+            BlockBehaviour.Properties.of().strength(1.5f, 4.0f).noOcclusion()
+    );
+
     public static final ControlBlock PLAY_CONTROL = register(
             itemId("play_control"),
             properties -> new ControlBlock(properties, ControlAction.PLAY),
