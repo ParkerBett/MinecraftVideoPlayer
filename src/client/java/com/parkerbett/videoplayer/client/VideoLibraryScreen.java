@@ -106,13 +106,13 @@ public final class VideoLibraryScreen extends Screen {
             float partialTick
     ) {
         this.extractBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.centeredText(this.font, this.title, this.width / 2, 20, 0xFFFFFF);
+        graphics.centeredText(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
         graphics.centeredText(
                 this.font,
                 Component.literal("Local folder: video_player/"),
                 this.width / 2,
                 36,
-                0xA0A0A0
+                0xFFA0A0A0
         );
 
         if (this.videos.isEmpty()) {
@@ -124,7 +124,7 @@ public final class VideoLibraryScreen extends Screen {
                     Component.literal(message),
                     this.width / 2,
                     86,
-                    0xFF7777
+                    0xFFFF7777
             );
         }
 
