@@ -95,6 +95,9 @@ public final class ModNetworking {
                 }
             }
 
+            if (level.getBlockEntity(screenPos) instanceof com.parkerbett.videoplayer.block.entity.ScreenBlockEntity screen) {
+                screen.setControllerAnchor(true);
+            }
             control.setLinkedScreen(screenPos);
         });
 
