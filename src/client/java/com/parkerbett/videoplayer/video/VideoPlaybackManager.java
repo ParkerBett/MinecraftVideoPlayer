@@ -165,6 +165,8 @@ public final class VideoPlaybackManager {
     private static final class PlaybackSession implements Runnable {
         private final ScreenKey key;
         private final Path file;
+        private final long initialStartAtMicros;
+        private final long createdAtNanos = System.nanoTime();
         private final Object monitor = new Object();
         private final AtomicLong requestedSeek = new AtomicLong(NO_SEEK_REQUEST);
         private final AtomicLong currentTimestampMicros = new AtomicLong();
@@ -177,10 +179,9 @@ public final class VideoPlaybackManager {
         private PlaybackSession(ScreenKey key, Path file, long startAtMicros) {
             this.key = key;
             this.file = file;
-            if (startAtMicros > 0L) {
-                this.requestedSeek.set(startAtMicros);
-                this.currentTimestampMicros.set(startAtMicros);
-            }
+            this.initialStartAtMicros = Math.max(0L, startAtMicros);
+            this.requestedSeek.set(this.initialStartAtMicros);
+            this.currentTimestampMicros.set(this.initialStartAtMicros);
         }
 
         private void start() {
@@ -274,15 +275,25 @@ public final class VideoPlaybackManager {
                             if (this.paused) {
                                 audio.pause();
                             }
-                            long pendingSeek = this.requestedSeek.get();
-                            if (pendingSeek != NO_SEEK_REQUEST) {
-                                audio.seekTo(pendingSeek);
-                            }
                         }
                     } catch (IOException exception) {
                         MinecraftVideoPlayerClient.LOGGER.warn(
                                 "Video audio is unavailable; continuing with silent playback", exception
                         );
+                    }
+                }
+
+                long elapsedSinceCommandMicros = Math.max(
+                        0L, System.nanoTime() - this.createdAtNanos
+                ) / 1_000L;
+                long adjustedInitialPosition = this.initialStartAtMicros + elapsedSinceCommandMicros;
+                if (this.running && this.requestedSeek.compareAndSet(
+                        this.initialStartAtMicros, adjustedInitialPosition
+                )) {
+                    this.currentTimestampMicros.set(adjustedInitialPosition);
+                    FFmpegAudioPlayer audio = this.audioPlayer;
+                    if (audio != null) {
+                        audio.seekTo(adjustedInitialPosition);
                     }
                 }
 
