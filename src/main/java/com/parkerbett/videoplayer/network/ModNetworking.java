@@ -24,7 +24,7 @@ public final class ModNetworking {
     private static final double CONTROL_USE_RANGE_SQUARED = 64.0 * 64.0;
     private static final double PLAYBACK_BROADCAST_RANGE_SQUARED = 128.0 * 128.0;
     private static final long SKIP_INTERVAL_MICROS = 10_000_000L;
-    private static final Map<PlaybackKey, PlaybackState> PLAYBACK_STATES = new ConcurrentHashMap<>();
+    private static final Map<PlaybackKey, PlaybackTimeline> PLAYBACK_STATES = new ConcurrentHashMap<>();
 
     private ModNetworking() {
     }
@@ -100,9 +100,9 @@ public final class ModNetworking {
 
             ControlAction action = controlBlock.getAction();
             long now = System.nanoTime();
-            PlaybackState state = PLAYBACK_STATES.computeIfAbsent(
+            PlaybackTimeline state = PLAYBACK_STATES.computeIfAbsent(
                     new PlaybackKey(level.dimension(), screenPos.asLong()),
-                    ignored -> new PlaybackState()
+                    ignored -> new PlaybackTimeline()
             );
             boolean wasPlaying = state.isPlaying();
             long positionMicros;
@@ -167,9 +167,9 @@ public final class ModNetworking {
             }
 
             long now = System.nanoTime();
-            for (Map.Entry<PlaybackKey, PlaybackState> entry : PLAYBACK_STATES.entrySet()) {
+            for (Map.Entry<PlaybackKey, PlaybackTimeline> entry : PLAYBACK_STATES.entrySet()) {
                 PlaybackKey key = entry.getKey();
-                PlaybackState state = entry.getValue();
+                PlaybackTimeline state = entry.getValue();
                 if (!state.isPlaying()) {
                     continue;
                 }
@@ -207,45 +207,4 @@ public final class ModNetworking {
     private record PlaybackKey(ResourceKey<Level> dimension, long screenPosition) {
     }
 
-    private static final class PlaybackState {
-        private long positionMicros;
-        private long startedAtNanos;
-        private boolean playing;
-
-        private boolean isPlaying() {
-            return this.playing;
-        }
-
-        private long positionAt(long nowNanos) {
-            if (!this.playing) {
-                return this.positionMicros;
-            }
-            return this.positionMicros + Math.max(0L, nowNanos - this.startedAtNanos) / 1_000L;
-        }
-
-        private void play(long nowNanos) {
-            if (!this.playing) {
-                this.startedAtNanos = nowNanos;
-                this.playing = true;
-            }
-        }
-
-        private void pause(long nowNanos) {
-            this.positionMicros = this.positionAt(nowNanos);
-            this.playing = false;
-        }
-
-        private void stop() {
-            this.positionMicros = 0L;
-            this.startedAtNanos = 0L;
-            this.playing = false;
-        }
-
-        private void seek(long nowNanos, long offsetMicros) {
-            this.positionMicros = Math.max(0L, this.positionAt(nowNanos) + offsetMicros);
-            if (this.playing) {
-                this.startedAtNanos = nowNanos;
-            }
-        }
-    }
 }
