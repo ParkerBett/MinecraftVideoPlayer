@@ -12,7 +12,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A physical button that can be linked to one assembled video screen. */
-public final class ControlBlock extends Block implements EntityBlock {
+public class ControlBlock extends Block implements EntityBlock {
     private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 7.0, 16.0);
     private final ControlAction action;
 
