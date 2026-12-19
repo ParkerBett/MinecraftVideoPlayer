@@ -2,7 +2,12 @@
 
 A Fabric mod for Minecraft 26.3 that lets players build in-world video screens, load videos, and operate each screen from linked control blocks.
 
-## Planned and in-progress features
+## Current implementation
+
+- A placeable Video Screen block with a directional front face.
+- Bounded discovery of connected screen blocks, including rectangular-layout validation (rendering is not wired up yet).
+
+## Planned features
 
 - A screen made from connected screen blocks, with one continuous picture across the assembled surface.
 - Automatic screen dimensions, centred video, and preserved source aspect ratio (letterboxing or pillarboxing when needed).
@@ -33,7 +38,7 @@ The mod creates a `video_player` directory in the active game directory. Support
 
 ## External libraries
 
-Fabric API and Fabric Loader are the Minecraft mod platform dependencies. No third-party video decoder has been added yet. The decoder choice will be validated against Minecraft 26.3, native-library packaging, and multiplayer streaming before it is introduced.
+Fabric API and Fabric Loader are the Minecraft mod platform dependencies. No third-party video decoder has been added yet. WATERMeDIA has been evaluated as a promising option, but its current published version matrix lists support through Minecraft 26.2 rather than 26.3, and it has separate API/binaries dependencies and non-commercial licensing conditions. It will not be integrated until the exact target version and distribution terms are suitable. The decoder choice will be validated against Minecraft 26.3, native-library packaging, and multiplayer streaming before it is introduced.
 
 ## Build
 
