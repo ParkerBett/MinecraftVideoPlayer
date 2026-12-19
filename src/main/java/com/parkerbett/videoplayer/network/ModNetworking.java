@@ -48,6 +48,7 @@ public final class ModNetworking {
             }
 
             player.getInventory().add(new ItemStack(ModBlocks.VIDEO_SCREEN));
+            player.getInventory().add(new ItemStack(ModBlocks.SCREEN_CONTROLLER));
             player.getInventory().add(new ItemStack(ModBlocks.PLAY_CONTROL));
             player.getInventory().add(new ItemStack(ModBlocks.PAUSE_CONTROL));
             player.getInventory().add(new ItemStack(ModBlocks.STOP_CONTROL));
