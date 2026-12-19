@@ -112,7 +112,7 @@ public final class VideoPlaybackManager {
 
     public static boolean syncTo(ResourceKey<Level> dimension, BlockPos screenAnchor, long positionMicros) {
         PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
-        if (session == null || session.isPaused() || session.videoFinished) {
+        if (session == null || !session.running || session.isPaused() || session.videoFinished) {
             return false;
         }
 
