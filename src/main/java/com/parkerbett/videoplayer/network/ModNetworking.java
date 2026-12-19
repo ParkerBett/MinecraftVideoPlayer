@@ -82,7 +82,12 @@ public final class ModNetworking {
             }
 
             BlockPos screenPos = BlockPos.of(payload.screenPos());
-            if (player.distanceToSqr(Vec3.atCenterOf(screenPos)) > CONTROL_USE_RANGE_SQUARED) {
+            // Named screens may be anywhere in the loaded world. Only the
+            // physical control itself must be within interaction range.
+            if (!level.hasChunkAt(screenPos)) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "The named screen is not currently loaded. Visit it once, then link the control again."
+                ));
                 return;
             }
 
@@ -200,7 +205,8 @@ public final class ModNetworking {
                     && wasPlaying);
 
             for (ServerPlayer receiver : level.players()) {
-                if (receiver.distanceToSqr(Vec3.atCenterOf(screenPos)) <= PLAYBACK_BROADCAST_RANGE_SQUARED) {
+                if (receiver == player
+                        || receiver.distanceToSqr(Vec3.atCenterOf(screenPos)) <= PLAYBACK_BROADCAST_RANGE_SQUARED) {
                     long clientPosition = positionMicros;
                     if (compensateForNetworkDelay) {
                         long oneWayLatencyMicros = Math.max(0, receiver.connection.latency()) * 500L;
