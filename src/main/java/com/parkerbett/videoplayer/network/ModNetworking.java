@@ -32,15 +32,23 @@ public final class ModNetworking {
             }
 
             BlockPos controlPos = BlockPos.of(payload.controlPos());
-            BlockPos screenPos = BlockPos.of(payload.screenPos());
-            if (player.distanceToSqr(controlPos.getCenter()) > CONTROL_USE_RANGE_SQUARED
-                    || player.distanceToSqr(screenPos.getCenter()) > CONTROL_USE_RANGE_SQUARED) {
+            if (player.distanceToSqr(controlPos.getCenter()) > CONTROL_USE_RANGE_SQUARED) {
                 return;
             }
 
             BlockEntity blockEntity = level.getBlockEntity(controlPos);
             if (!(blockEntity instanceof ControlBlockEntity control)
                     || !(level.getBlockState(controlPos).getBlock() instanceof ControlBlock)) {
+                return;
+            }
+
+            if (payload.screenPos() == Long.MIN_VALUE) {
+                control.setLinkedScreen(null);
+                return;
+            }
+
+            BlockPos screenPos = BlockPos.of(payload.screenPos());
+            if (player.distanceToSqr(screenPos.getCenter()) > CONTROL_USE_RANGE_SQUARED) {
                 return;
             }
 
