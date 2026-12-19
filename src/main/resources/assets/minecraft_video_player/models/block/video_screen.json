@@ -40,30 +40,30 @@
   "display": {
     "firstperson_righthand": {
       "scale": [
-        0.48,
-        0.48,
-        0.48
+        0.28,
+        0.28,
+        0.28
       ]
     },
     "firstperson_lefthand": {
       "scale": [
-        0.48,
-        0.48,
-        0.48
+        0.28,
+        0.28,
+        0.28
       ]
     },
     "thirdperson_righthand": {
       "scale": [
-        0.48,
-        0.48,
-        0.48
+        0.28,
+        0.28,
+        0.28
       ]
     },
     "thirdperson_lefthand": {
       "scale": [
-        0.48,
-        0.48,
-        0.48
+        0.28,
+        0.28,
+        0.28
       ]
     }
   }
