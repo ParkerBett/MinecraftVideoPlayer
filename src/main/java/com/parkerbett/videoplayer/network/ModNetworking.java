@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 
@@ -32,7 +33,7 @@ public final class ModNetworking {
             }
 
             BlockPos controlPos = BlockPos.of(payload.controlPos());
-            if (player.distanceToSqr(controlPos.getCenter()) > CONTROL_USE_RANGE_SQUARED) {
+            if (player.distanceToSqr(Vec3.atCenterOf(controlPos)) > CONTROL_USE_RANGE_SQUARED) {
                 return;
             }
 
@@ -48,7 +49,7 @@ public final class ModNetworking {
             }
 
             BlockPos screenPos = BlockPos.of(payload.screenPos());
-            if (player.distanceToSqr(screenPos.getCenter()) > CONTROL_USE_RANGE_SQUARED) {
+            if (player.distanceToSqr(Vec3.atCenterOf(screenPos)) > CONTROL_USE_RANGE_SQUARED) {
                 return;
             }
 
@@ -67,7 +68,7 @@ public final class ModNetworking {
             }
 
             BlockPos controlPos = BlockPos.of(payload.controlPos());
-            if (player.distanceToSqr(controlPos.getCenter()) > CONTROL_USE_RANGE_SQUARED) {
+            if (player.distanceToSqr(Vec3.atCenterOf(controlPos)) > CONTROL_USE_RANGE_SQUARED) {
                 return;
             }
 
@@ -94,7 +95,7 @@ public final class ModNetworking {
                     controlBlock.getAction().ordinal()
             );
             for (ServerPlayer receiver : level.players()) {
-                if (receiver.distanceToSqr(screenPos.getCenter()) <= PLAYBACK_BROADCAST_RANGE_SQUARED) {
+                if (receiver.distanceToSqr(Vec3.atCenterOf(screenPos)) <= PLAYBACK_BROADCAST_RANGE_SQUARED) {
                     ServerPlayNetworking.send(receiver, command);
                 }
             }
