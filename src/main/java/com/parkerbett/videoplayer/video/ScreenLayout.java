@@ -95,7 +95,7 @@ public record ScreenLayout(
         // removed. Surviving tiles retain this position so playback, names and
         // control links do not change when the anchor block is broken.
         BlockPos preferredController = visited.stream()
-                .map(level::getBlockEntity)
+                .map((BlockPos tilePos) -> level.getBlockEntity(tilePos))
                 .filter(ScreenBlockEntity.class::isInstance)
                 .map(ScreenBlockEntity.class::cast)
                 .map(ScreenBlockEntity::getControllerAnchorPosition)
