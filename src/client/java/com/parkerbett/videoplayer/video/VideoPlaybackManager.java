@@ -360,7 +360,7 @@ public final class VideoPlaybackManager {
 
                 ArrayDeque<DecodedVideoFrame> initialBuffer = new ArrayDeque<>();
                 boolean reachedEndWhileBuffering = false;
-                final int targetBufferedFrames = 5;
+                final int targetBufferedFrames = 2;
                 while (this.running && initialBuffer.size() < targetBufferedFrames) {
                     DecodedVideoFrame bufferedFrame = decoder.readNextFrame();
                     if (bufferedFrame == null) {
