@@ -3,12 +3,14 @@ package com.parkerbett.videoplayer.network;
 import com.parkerbett.videoplayer.block.ControlAction;
 import com.parkerbett.videoplayer.block.ControlBlock;
 import com.parkerbett.videoplayer.block.ModBlocks;
+import com.parkerbett.videoplayer.block.ScreenBlock;
 import com.parkerbett.videoplayer.block.entity.ControlBlockEntity;
 import com.parkerbett.videoplayer.video.ScreenLayout;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -95,13 +97,37 @@ public final class ModNetworking {
                     return;
                 }
 
-                // Persist a physical anchor on the screen itself. Its position stays
-                // stable when the rectangle grows or shrinks around it, so existing
-                // video selections and control links do not get orphaned.
+                // Turn the whole screen towards the projector without replacing
+                // any screen blocks. Use the assembled screen's centre so the
+                // orientation remains consistent for wide and tall screens.
+                double centreX = layout.get().blocks().stream().mapToInt(BlockPos::getX).average().orElse(screenPos.getX());
+                double centreZ = layout.get().blocks().stream().mapToInt(BlockPos::getZ).average().orElse(screenPos.getZ());
+                double dx = controlPos.getX() - centreX;
+                double dz = controlPos.getZ() - centreZ;
+                Direction screenFacing = Math.abs(dx) >= Math.abs(dz)
+                        ? (dx >= 0 ? Direction.EAST : Direction.WEST)
+                        : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
+
                 for (BlockPos screenBlock : layout.get().blocks()) {
+                    var screenState = level.getBlockState(screenBlock);
+                    if (screenState.is(ModBlocks.VIDEO_SCREEN)
+                            && screenState.getValue(ScreenBlock.FACING) != screenFacing) {
+                        level.setBlock(screenBlock, screenState.setValue(ScreenBlock.FACING, screenFacing), 3);
+                    }
                     if (level.getBlockEntity(screenBlock) instanceof com.parkerbett.videoplayer.block.entity.ScreenBlockEntity screenEntity) {
                         screenEntity.setControllerAnchor(screenBlock.equals(screenPos));
                     }
+                }
+
+                // Make the projector lens point back at the screen.
+                var projectorState = level.getBlockState(controlPos);
+                if (projectorState.getBlock() == ModBlocks.SCREEN_CONTROLLER
+                        && projectorState.getValue(com.parkerbett.videoplayer.block.ScreenControllerBlock.FACING)
+                        != screenFacing.getOpposite()) {
+                    level.setBlock(controlPos, projectorState.setValue(
+                            com.parkerbett.videoplayer.block.ScreenControllerBlock.FACING,
+                            screenFacing.getOpposite()
+                    ), 3);
                 }
             }
 
