@@ -139,7 +139,7 @@ public record ScreenLayout(
                         .comparingInt((BlockPos pos) -> this.horizontalIndex(pos))
                         .thenComparingInt(this::verticalIndex)
                         .thenComparingLong(BlockPos::asLong))
-                .orElseThrow(() -> new IllegalStateException("Cannot resolve an anchor for an empty screen layout"));
+                .orElseGet(() -> new BlockPos(0, 0, 0));
     }
 
     public boolean isController(BlockPos pos) {
