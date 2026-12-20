@@ -2,6 +2,8 @@ package com.parkerbett.videoplayer.block.entity;
 
 import com.parkerbett.videoplayer.video.VideoLibrary;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -54,6 +56,32 @@ public final class ScreenBlockEntity extends BlockEntity {
         if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
         }
+    }
+
+
+    /**
+     * Minecraft 26.3 invokes this before removing the block entity. Transfer
+     * legacy anchor identity while this entity and its data are still available.
+     */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (this.level instanceof ServerLevel serverLevel
+                && (this.controllerAnchor
+                || Optional.ofNullable(this.controllerAnchorPosition).filter(pos::equals).isPresent())) {
+            for (Direction direction : Direction.values()) {
+                BlockPos neighbour = pos.relative(direction);
+                if (serverLevel.getBlockState(neighbour).is(com.parkerbett.videoplayer.block.ModBlocks.VIDEO_SCREEN)) {
+                    com.parkerbett.videoplayer.video.ScreenLayout.discover(serverLevel, neighbour).ifPresent(layout -> {
+                        for (BlockPos tile : layout.blocks()) {
+                            if (serverLevel.getBlockEntity(tile) instanceof ScreenBlockEntity screen) {
+                                screen.setControllerAnchorPosition(pos);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+        super.preRemoveSideEffects(pos, state);
     }
 
     public boolean hasVideoSelected() {
