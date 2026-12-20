@@ -44,6 +44,13 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
             KEY_CATEGORY
     ));
 
+    private static final KeyMapping TOGGLE_SCREEN_FACING_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+            "key.minecraft_video_player.toggle_screen_facing",
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_H,
+            KEY_CATEGORY
+    ));
+
     public static final Logger LOGGER = LoggerFactory.getLogger("minecraft_video_player/client");
 
     @Override
@@ -75,8 +82,13 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
                     ClientPlayNetworking.send(new GiveModItemsPayload());
                 }
             }
+
+            while (TOGGLE_SCREEN_FACING_KEY.consumeClick()) {
+                ScreenFacingHud.toggle();
+            }
         });
 
+        ScreenFacingHud.register();
         BlockEntityRenderers.register(ModBlockEntities.VIDEO_SCREEN, VideoScreenRenderer::new);
         try {
             VideoLibrary.initialize();
