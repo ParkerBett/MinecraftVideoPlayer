@@ -3,7 +3,6 @@ package com.parkerbett.videoplayer.client;
 import com.parkerbett.videoplayer.block.ControlBlock;
 import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.block.ScreenControllerBlock;
-import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.block.entity.ControlBlockEntity;
 import com.parkerbett.videoplayer.block.entity.ModBlockEntities;
 import com.parkerbett.videoplayer.video.VideoLibrary;
