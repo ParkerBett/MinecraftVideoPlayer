@@ -1,12 +1,38 @@
 {
   "variants": {
-    "facing=north,powered=false": {"model":"minecraft_video_player:block/screen_controller_placed"},
-    "facing=north,powered=true": {"model":"minecraft_video_player:block/screen_controller_placed","x":2},
-    "facing=east,powered=false": {"model":"minecraft_video_player:block/screen_controller_placed","y":90},
-    "facing=east,powered=true": {"model":"minecraft_video_player:block/screen_controller_placed","y":90,"x":2},
-    "facing=south,powered=false": {"model":"minecraft_video_player:block/screen_controller_placed","y":180},
-    "facing=south,powered=true": {"model":"minecraft_video_player:block/screen_controller_placed","y":180,"x":2},
-    "facing=west,powered=false": {"model":"minecraft_video_player:block/screen_controller_placed","y":270},
-    "facing=west,powered=true": {"model":"minecraft_video_player:block/screen_controller_placed","y":270,"x":2}
+    "facing=north,powered=false": {
+      "model": "minecraft_video_player:block/screen_controller_placed"
+    },
+    "facing=north,powered=true": {
+      "model": "minecraft_video_player:block/screen_controller_placed",
+      "x": 180
+    },
+    "facing=east,powered=false": {
+      "model": "minecraft_video_player:block/screen_controller_placed",
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "minecraft_video_player:block/screen_controller_placed",
+      "y": 90,
+      "x": 180
+    },
+    "facing=south,powered=false": {
+      "model": "minecraft_video_player:block/screen_controller_placed",
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "minecraft_video_player:block/screen_controller_placed",
+      "y": 180,
+      "x": 180
+    },
+    "facing=west,powered=false": {
+      "model": "minecraft_video_player:block/screen_controller_placed",
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "minecraft_video_player:block/screen_controller_placed",
+      "y": 270,
+      "x": 180
+    }
   }
 }
