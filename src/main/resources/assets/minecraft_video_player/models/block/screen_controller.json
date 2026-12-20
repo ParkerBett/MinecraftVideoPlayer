@@ -2,7 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "minecraft:block/deepslate_tiles",
-    "case": "minecraft:block/deepslate_tiles",
+    "case": "minecraft:block/polished_deepslate",
+    "base": "minecraft:block/deepslate_tiles",
     "glass": "minecraft_video_player:block/screen_black"
   },
   "elements": [
@@ -58,24 +59,24 @@
       "from": [3, 0, 7],
       "to": [13, 2, 14],
       "faces": {
-        "north": {"texture": "#case"},
-        "south": {"texture": "#case"},
-        "east": {"texture": "#case"},
-        "west": {"texture": "#case"},
-        "up": {"texture": "#case"},
-        "down": {"texture": "#case"}
+        "north": {"texture": "#base"},
+        "south": {"texture": "#base"},
+        "east": {"texture": "#base"},
+        "west": {"texture": "#base"},
+        "up": {"texture": "#base"},
+        "down": {"texture": "#base"}
       }
     },
     {
       "from": [2, 1, 1],
       "to": [14, 3, 6],
       "faces": {
-        "north": {"texture": "#case"},
-        "south": {"texture": "#case"},
-        "east": {"texture": "#case"},
-        "west": {"texture": "#case"},
-        "up": {"texture": "#case"},
-        "down": {"texture": "#case"}
+        "north": {"texture": "#base"},
+        "south": {"texture": "#base"},
+        "east": {"texture": "#base"},
+        "west": {"texture": "#base"},
+        "up": {"texture": "#base"},
+        "down": {"texture": "#base"}
       }
     }
   ]
