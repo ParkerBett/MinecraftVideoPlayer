@@ -70,7 +70,7 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
             state.visible = true;
             state.buffering = true;
             // The transparent text logo sits over the screen's pure-black block texture.
-            state.texture = Identifier.fromNamespaceAndPath("minecraft_video_player", "textures/gui/minecraft_text_logo.png");
+            state.texture = Identifier.fromNamespaceAndPath("minecraft_video_player", "textures/gui/loading_screen.png");
             int horizontalIndex = layout.horizontalIndex(blockEntity.getBlockPos());
             int verticalIndex = layout.verticalIndex(blockEntity.getBlockPos());
             state.loadingIcon = horizontalIndex == layout.width() / 2
@@ -184,29 +184,19 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
                 RenderTypes.entityCutout(state.texture),
                 (pose, buffer) -> submitQuad(pose, buffer, state)
         );
-        if (state.buffering) {
-            if (state.loadingIcon) {
-                Identifier iconTexture = Identifier.fromNamespaceAndPath(
-                        "minecraft_video_player", "textures/gui/cinema_icon.png"
-                );
-                submitNodeCollector.submitCustomGeometry(
-                        poseStack,
-                        RenderTypes.entityCutout(iconTexture),
-                        (pose, buffer) -> submitPlainQuad(pose, buffer, 0.38F, 0.66F, 0.62F, 0.90F)
-                );
-            }
-            Identifier barTexture = Identifier.fromNamespaceAndPath("minecraft", "textures/block/light_blue_concrete.png");
-            float barWidth = 0.16F;
-            float barLeft = 0.42F + state.loadingPhase * 0.42F;
-            if (barLeft + barWidth > 0.875F) {
-                barLeft = 0.125F + (barLeft + barWidth - 0.875F);
-            }
-            float left = barLeft;
+        if (state.buffering && state.loadingIcon) {
+            Identifier spinnerTexture = AnimatedLoadingSpinner.texture();
+            poseStack.pushPose();
+            float angle = (System.nanoTime() % 1_200_000_000L) / 1_200_000_000.0F * 360.0F;
+            poseStack.translate(0.5, 0.5, 0.001);
+            poseStack.mulPose(new Matrix4f().rotation(Axis.ZP.rotationDegrees(-angle)));
+            poseStack.translate(-0.5, -0.5, 0.0);
             submitNodeCollector.submitCustomGeometry(
                     poseStack,
-                    RenderTypes.entityCutout(barTexture),
-                    (pose, buffer) -> submitPlainQuad(pose, buffer, left, 0.47F, left + barWidth, 0.53F)
+                    RenderTypes.entityTranslucent(spinnerTexture),
+                    (pose, buffer) -> submitPlainQuad(pose, buffer, 0.36F, 0.36F, 0.64F, 0.64F)
             );
+            poseStack.popPose();
         }
         poseStack.popPose();
     }
