@@ -115,7 +115,7 @@ public final class ModNetworking {
                         level.setBlock(screenBlock, screenState.setValue(ScreenBlock.FACING, screenFacing), 3);
                     }
                     if (level.getBlockEntity(screenBlock) instanceof com.parkerbett.videoplayer.block.entity.ScreenBlockEntity screenEntity) {
-                        screenEntity.setControllerAnchor(screenBlock.equals(screenPos));
+                        screenEntity.setControllerAnchorPosition(screenPos);
                     }
                 }
 
@@ -176,7 +176,7 @@ public final class ModNetworking {
             // former anchor may no longer describe a valid rectangle, but STOP
             // must still be able to terminate the session stored under that key.
             Optional<ScreenLayout> layout = ScreenLayout.discover(level, screenPos);
-            if (layout.isEmpty() || !layout.get().blocks().contains(screenPos)) {
+            if (layout.isEmpty() || !layout.get().controllerPos().equals(screenPos)) {
                 if (action == ControlAction.STOP) {
                     PlaybackKey staleKey = new PlaybackKey(level.dimension(), screenPos.asLong());
                     PlaybackTimeline staleState = PLAYBACK_STATES.remove(staleKey);
@@ -348,7 +348,7 @@ public final class ModNetworking {
                 }
 
                 Optional<ScreenLayout> currentLayout = ScreenLayout.discover(level, screenPos);
-                if (currentLayout.isEmpty() || !currentLayout.get().blocks().contains(screenPos)) {
+                if (currentLayout.isEmpty() || !currentLayout.get().controllerPos().equals(screenPos)) {
                     state.stop();
                     PLAYBACK_STATES.remove(key, state);
                     broadcastStop(level, screenPos);
