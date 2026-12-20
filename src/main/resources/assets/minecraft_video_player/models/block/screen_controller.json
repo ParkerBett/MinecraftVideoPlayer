@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft_video_player:block/screen_controller",
-    "body": "minecraft_video_player:block/screen_controller",
+    "particle": "minecraft_video_player:block/screen_black",
+    "body": "minecraft_video_player:block/screen_black",
     "lens": "minecraft_video_player:block/control_icons"
   },
   "elements": [
