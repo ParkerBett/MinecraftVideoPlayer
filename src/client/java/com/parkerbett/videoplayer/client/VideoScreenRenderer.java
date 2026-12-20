@@ -70,7 +70,7 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
             state.visible = true;
             state.buffering = true;
             // The transparent text logo sits over the screen's pure-black block texture.
-            state.texture = Identifier.fromNamespaceAndPath("minecraft_video_player", "gui/minecraft_text_logo");
+            state.texture = Identifier.fromNamespaceAndPath("minecraft_video_player", "textures/gui/minecraft_text_logo.png");
             int horizontalIndex = layout.horizontalIndex(blockEntity.getBlockPos());
             int verticalIndex = layout.verticalIndex(blockEntity.getBlockPos());
             state.loadingIcon = horizontalIndex == layout.width() / 2
@@ -187,7 +187,7 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
         if (state.buffering) {
             if (state.loadingIcon) {
                 Identifier iconTexture = Identifier.fromNamespaceAndPath(
-                        "minecraft_video_player", "gui/cinema_icon"
+                        "minecraft_video_player", "textures/gui/cinema_icon.png"
                 );
                 submitNodeCollector.submitCustomGeometry(
                         poseStack,
@@ -195,7 +195,7 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
                         (pose, buffer) -> submitPlainQuad(pose, buffer, 0.38F, 0.66F, 0.62F, 0.90F)
                 );
             }
-            Identifier barTexture = Identifier.fromNamespaceAndPath("minecraft", "block/light_blue_concrete");
+            Identifier barTexture = Identifier.fromNamespaceAndPath("minecraft", "textures/block/light_blue_concrete.png");
             float barWidth = 0.16F;
             float barLeft = 0.42F + state.loadingPhase * 0.42F;
             if (barLeft + barWidth > 0.875F) {
