@@ -1,10 +1,38 @@
 {
   "variants": {
-    "powered=false": {
+    "facing=north,powered=false": {
       "model": "minecraft_video_player:block/screen_controller"
     },
-    "powered=true": {
-      "model": "minecraft_video_player:block/screen_controller"
+    "facing=north,powered=true": {
+      "model": "minecraft_video_player:block/screen_controller",
+      "x": 2
+    },
+    "facing=east,powered=false": {
+      "model": "minecraft_video_player:block/screen_controller",
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "minecraft_video_player:block/screen_controller",
+      "y": 90,
+      "x": 2
+    },
+    "facing=south,powered=false": {
+      "model": "minecraft_video_player:block/screen_controller",
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "minecraft_video_player:block/screen_controller",
+      "y": 180,
+      "x": 2
+    },
+    "facing=west,powered=false": {
+      "model": "minecraft_video_player:block/screen_controller",
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "minecraft_video_player:block/screen_controller",
+      "y": 270,
+      "x": 2
     }
   }
 }
