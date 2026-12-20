@@ -1,6 +1,5 @@
 package com.parkerbett.videoplayer.client;
 
-import com.parkerbett.videoplayer.block.ControlAction;
 import com.parkerbett.videoplayer.block.ControlBlock;
 import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.block.ScreenControllerBlock;
@@ -29,7 +28,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
@@ -139,13 +137,11 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
                 if (player.isShiftKeyDown()) {
                     minecraft.gui.setScreen(new ControlLinkScreen(position, minecraft.gui.screen()));
                 } else if (controlBlock == ModBlocks.COMBINED_CONTROL_PANEL) {
-                    ControlAction action = combinedPanelAction(level.getBlockState(position).getValue(ControlBlock.FACING),
-                            hitResult.getLocation().x - position.getX(),
-                            hitResult.getLocation().z - position.getZ(),
-                            hitResult.getDirection());
-                    if (action != null) ClientPlayNetworking.send(new ControlActionPayload(position.asLong(), action.ordinal()));
+                    minecraft.gui.setScreen(new CombinedControlPanelScreen(position, minecraft.gui.screen()));
                 } else {
-                    ClientPlayNetworking.send(new ControlActionPayload(position.asLong(), controlBlock.getAction().ordinal()));
+                    ClientPlayNetworking.send(new ControlActionPayload(
+                            position.asLong(), controlBlock.getAction().ordinal()
+                    ));
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -174,31 +170,4 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
             VideoTextureManager.clear();
         });
     }
-    private static ControlAction combinedPanelAction(Direction facing, double worldX, double worldZ,
-                                                       Direction hitFace) {
-        if (hitFace != Direction.UP) return null;
-        double localX = switch (facing) {
-            case NORTH -> 1.0 - worldX;
-            case EAST -> worldZ;
-            case SOUTH -> worldX;
-            case WEST -> 1.0 - worldZ;
-            default -> -1.0;
-        };
-        double localZ = switch (facing) {
-            case NORTH -> 1.0 - worldZ;
-            case EAST -> 1.0 - worldX;
-            case SOUTH -> worldZ;
-            case WEST -> worldX;
-            default -> -1.0;
-        };
-        if (localZ < 6.6 / 16.0 || localZ > 9.4 / 16.0) return null;
-        double x = localX * 16.0;
-        if (x >= 1.0 && x <= 3.6) return ControlAction.PLAY;
-        if (x >= 4.0 && x <= 6.4) return ControlAction.PAUSE;
-        if (x >= 6.8 && x <= 9.2) return ControlAction.STOP;
-        if (x >= 9.6 && x <= 12.0) return ControlAction.SKIP_FORWARD;
-        if (x >= 12.4 && x <= 14.8) return ControlAction.SKIP_BACKWARD;
-        return null;
-    }
-
 }
