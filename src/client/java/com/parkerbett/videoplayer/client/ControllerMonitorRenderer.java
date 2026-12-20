@@ -34,7 +34,10 @@ public final class ControllerMonitorRenderer implements BlockEntityRenderer<Cont
         BlockPos screen = entity.getLinkedScreen().orElseGet(() ->
                 ClientControlLinks.getLinkedScreen(entity.getBlockPos()).orElse(null));
         if (screen == null) return;
-        String filename = ClientScreenSelections.getSelected(screen).orElse(null);
+        String filename = ClientScreenSelections.getSelected(screen).orElseGet(() ->
+                com.parkerbett.videoplayer.video.ScreenLayout.discover(entity.getLevel(), screen)
+                        .flatMap(layout -> ClientScreenSelections.getSelected(layout.controllerPos()))
+                        .orElse(null));
         if (filename == null) return;
         VideoThumbnailManager.request(entity.getLevel().dimension(), entity.getBlockPos(), filename);
         var texture = VideoTextureManager.getTexture(entity.getLevel().dimension(), entity.getBlockPos());
@@ -72,7 +75,7 @@ public final class ControllerMonitorRenderer implements BlockEntityRenderer<Cont
             case WEST -> { poseStack.translate(0, 0, 1); poseStack.mulPose(new Matrix4f().rotation(Axis.YP.rotationDegrees(90))); }
             default -> {}
         }
-        poseStack.translate(0, 0, 3.0 / 16.0 - 0.002);
+        poseStack.translate(0, 0, 3.0 / 16.0 + 0.002);
         collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(state.texture),
                 (pose, buffer) -> {
                     vertex(buffer, pose, state.left, state.top, 0, 0);
