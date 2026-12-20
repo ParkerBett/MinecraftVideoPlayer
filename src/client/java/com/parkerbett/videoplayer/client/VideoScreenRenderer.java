@@ -88,12 +88,10 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
             return;
         }
 
-        // When the screen is idle, show only the first decoded frame of its
-        // selected local video as a still thumbnail. Never decode it on the
-        // render thread, and never let it replace an active playback session.
+        // The main video surface stays completely black while idle.
+        // Still thumbnails are rendered only on the controller's small monitor.
         if (!VideoPlaybackManager.isActive(level.dimension(), controller)) {
-            ClientScreenSelections.getSelected(controller).ifPresent(filename ->
-                    VideoThumbnailManager.request(level.dimension(), controller, filename));
+            return;
         }
 
         Optional<Identifier> texture = VideoTextureManager.getTexture(
