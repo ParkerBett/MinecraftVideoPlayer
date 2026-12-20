@@ -8,5 +8,6 @@
   "block.minecraft_video_player.skip_backward_control": "Skip Backward Control",
   "itemGroup.minecraft_video_player.video_player": "Parker's Cinema Screens",
   "key.category.minecraft_video_player.testing": "Parker's Cinema Screens",
-  "key.minecraft_video_player.give_items": "Give All Mod Items (Testing)"
+  "key.minecraft_video_player.give_items": "Give All Mod Items (Testing)",
+  "key.minecraft_video_player.toggle_screen_facing": "Toggle Screen Facing Indicator"
 }
