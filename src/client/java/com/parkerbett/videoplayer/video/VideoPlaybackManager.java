@@ -66,6 +66,9 @@ public final class VideoPlaybackManager {
             return false;
         }
 
+        // Remove any still preview before the live decoder starts, so the
+        // thumbnail cannot satisfy the first-frame buffering check.
+        VideoThumbnailManager.clear(dimension, screenAnchor);
         PlaybackSession session = new PlaybackSession(key, file, startAtMicros);
         PlaybackSession previous = SESSIONS.putIfAbsent(key, session);
         if (previous != null) {
@@ -95,6 +98,12 @@ public final class VideoPlaybackManager {
             }
         }
         return session.buffering;
+    }
+
+    /** Returns whether a decoder session currently owns this screen. */
+    public static boolean isActive(ResourceKey<Level> dimension, BlockPos screenAnchor) {
+        PlaybackSession session = SESSIONS.get(new ScreenKey(dimension, screenAnchor));
+        return session != null && session.running;
     }
 
     public static boolean pause(ResourceKey<Level> dimension, BlockPos screenAnchor) {
@@ -174,11 +183,11 @@ public final class VideoPlaybackManager {
         ScreenKey key = new ScreenKey(dimension, screenAnchor);
         PlaybackSession session = SESSIONS.remove(key);
         if (session == null) {
-            VideoTextureManager.release(dimension, screenAnchor);
+            VideoThumbnailManager.clear(dimension, screenAnchor);
             return false;
         }
         session.stop();
-        VideoTextureManager.release(dimension, screenAnchor);
+        VideoThumbnailManager.clear(dimension, screenAnchor);
         return true;
     }
 
