@@ -1,3 +1,46 @@
 {
-  "parent": "minecraft:block/observer"
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft_video_player:block/screen_controller",
+    "body": "minecraft_video_player:block/screen_controller",
+    "lens": "minecraft_video_player:block/control_icons"
+  },
+  "elements": [
+    {
+      "from": [1, 2, 2],
+      "to": [15, 13, 15],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#body"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#body"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#body"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#body"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#body"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#body"}
+      }
+    },
+    {
+      "from": [5, 5, 0],
+      "to": [11, 10, 2],
+      "faces": {
+        "north": {"uv": [0, 0, 8, 8], "texture": "#lens"},
+        "south": {"uv": [0, 0, 8, 8], "texture": "#body"},
+        "east": {"uv": [0, 0, 2, 8], "texture": "#body"},
+        "west": {"uv": [0, 0, 2, 8], "texture": "#body"},
+        "up": {"uv": [0, 0, 8, 2], "texture": "#body"},
+        "down": {"uv": [0, 0, 8, 2], "texture": "#body"}
+      }
+    },
+    {
+      "from": [6, 13, 5],
+      "to": [10, 15, 12],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 2], "texture": "#body"},
+        "south": {"uv": [0, 0, 4, 2], "texture": "#body"},
+        "east": {"uv": [0, 0, 7, 2], "texture": "#body"},
+        "west": {"uv": [0, 0, 7, 2], "texture": "#body"},
+        "up": {"uv": [0, 0, 4, 7], "texture": "#body"},
+        "down": {"uv": [0, 0, 4, 7], "texture": "#body"}
+      }
+    }
+  ]
 }
