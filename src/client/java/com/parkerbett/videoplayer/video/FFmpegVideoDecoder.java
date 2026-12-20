@@ -18,8 +18,8 @@ import java.nio.file.Path;
  * thread, never from a render callback or the Minecraft tick thread.
  */
 public final class FFmpegVideoDecoder implements AutoCloseable {
-    public static final int MAX_FRAME_WIDTH = 1920;
-    public static final int MAX_FRAME_HEIGHT = 1080;
+    public static final int MAX_FRAME_WIDTH = 1280;
+    public static final int MAX_FRAME_HEIGHT = 720;
 
     private FFmpegFrameGrabber grabber;
     private Java2DFrameConverter converter;
