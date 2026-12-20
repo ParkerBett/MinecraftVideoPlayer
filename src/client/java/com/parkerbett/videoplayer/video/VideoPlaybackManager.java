@@ -349,10 +349,10 @@ public final class VideoPlaybackManager {
 
                 FFmpegAudioPlayer audio = this.audioPlayer;
                 long pendingAudioSeek = this.requestedSeek.getAndSet(NO_SEEK_REQUEST);
-                if (pendingAudioSeek != NO_SEEK_REQUEST) {
-                    // Start at the exact requested media timestamp. Advancing by
-                    // decoder startup time here made a fresh play command skip
-                    // the opening second on slower world loads.
+                if (pendingAudioSeek != NO_SEEK_REQUEST && pendingAudioSeek > 0L) {
+                    // A fresh play starts at the decoder's natural first frame.
+                    // Seeking to timestamp zero can land on a later keyframe in
+                    // some containers, which makes the opening moment disappear.
                     decoder.seekTo(pendingAudioSeek);
                     if (audio != null) {
                         audio.seekTo(pendingAudioSeek);
