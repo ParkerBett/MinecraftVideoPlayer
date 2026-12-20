@@ -360,14 +360,24 @@ public final class VideoPlaybackManager {
 
                 ArrayDeque<DecodedVideoFrame> initialBuffer = new ArrayDeque<>();
                 boolean reachedEndWhileBuffering = false;
-                final int targetBufferedFrames = 2;
-                while (this.running && initialBuffer.size() < targetBufferedFrames) {
+                final long targetBufferedDurationMicros = 1_000_000L;
+                long bufferedDurationMicros = 0L;
+                long firstBufferedTimestampMicros = -1L;
+                long lastBufferedTimestampMicros = -1L;
+                while (this.running && bufferedDurationMicros < targetBufferedDurationMicros) {
                     DecodedVideoFrame bufferedFrame = decoder.readNextFrame();
                     if (bufferedFrame == null) {
                         reachedEndWhileBuffering = true;
                         break;
                     }
+                    if (firstBufferedTimestampMicros < 0L) {
+                        firstBufferedTimestampMicros = bufferedFrame.timestampMicros();
+                    }
+                    lastBufferedTimestampMicros = bufferedFrame.timestampMicros();
                     initialBuffer.addLast(bufferedFrame);
+                    bufferedDurationMicros = Math.max(
+                            0L, lastBufferedTimestampMicros - firstBufferedTimestampMicros
+                    );
                 }
                 // Audio remains paused until the first video frame has been
                 // uploaded to the GPU. The renderer releases buffering and starts
