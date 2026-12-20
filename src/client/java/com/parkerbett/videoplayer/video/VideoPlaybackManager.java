@@ -85,7 +85,11 @@ public final class VideoPlaybackManager {
         }
         // Keep the loading display visible until the first decoded frame has
         // actually made it through the asynchronous texture upload pipeline.
-        if (session.buffering && VideoTextureManager.getTexture(dimension, screenAnchor).isPresent()) {
+        // Keep the branded loading screen up for at least three seconds, and
+        // never dismiss it until a real video frame has completed its GPU upload.
+        boolean minimumDisplayElapsed = System.nanoTime() - session.createdAtNanos >= 3_000_000_000L;
+        if (session.buffering && minimumDisplayElapsed
+                && VideoTextureManager.getTexture(dimension, screenAnchor).isPresent()) {
             session.buffering = false;
         }
         return session.buffering;
