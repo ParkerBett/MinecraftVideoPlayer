@@ -14,8 +14,9 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Finds the rectangular screen made from touching screen blocks that all face
- * the same direction. The scan is limited so a malformed or enormous build
+ * Finds a connected screen made from touching screen blocks that all face
+ * the same direction. Missing tiles are allowed so breaking one block does not
+ * invalidate the remaining screen. The scan is limited so a malformed or enormous build
  * cannot cause an unbounded world traversal.
  */
 public record ScreenLayout(
@@ -90,17 +91,20 @@ public record ScreenLayout(
         int width = maxHorizontal - minHorizontal + 1;
         int height = maxY - minY + 1;
 
-        // A screen must be a complete rectangle. This prevents the renderer
-        // from drawing video across empty gaps in an L-shaped or broken build.
-        if (width * height != visited.size()) {
-            return Optional.empty();
-        }
-
+        // Prefer the persisted identity even when its original block has been
+        // removed. Surviving tiles retain this position so playback, names and
+        // control links do not change when the anchor block is broken.
         BlockPos preferredController = visited.stream()
-                .filter(pos -> level.getBlockEntity(pos) instanceof ScreenBlockEntity screen
-                        && screen.isControllerAnchor())
+                .map(level::getBlockEntity)
+                .filter(ScreenBlockEntity.class::isInstance)
+                .map(ScreenBlockEntity.class::cast)
+                .map(ScreenBlockEntity::getControllerAnchorPosition)
+                .flatMap(Optional::stream)
                 .findFirst()
-                .orElse(null);
+                .orElseGet(() -> visited.stream()
+                        .filter(pos -> level.getBlockEntity(pos) instanceof ScreenBlockEntity screen
+                                && screen.isControllerAnchor())
+                        .findFirst().orElse(null));
 
         return Optional.of(new ScreenLayout(
                 facing, right, width, height, minHorizontal, minY, visited, preferredController
@@ -124,7 +128,7 @@ public record ScreenLayout(
      * video selections or control links.
      */
     public BlockPos controllerPos() {
-        if (this.preferredControllerPos != null && this.blocks.contains(this.preferredControllerPos)) {
+        if (this.preferredControllerPos != null) {
             return this.preferredControllerPos;
         }
         return this.blocks.stream()
