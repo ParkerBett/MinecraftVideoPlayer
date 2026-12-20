@@ -68,7 +68,7 @@ public final class VideoTextureManager {
 
     public static Optional<Identifier> getTexture(ResourceKey<Level> dimension, BlockPos screenAnchor) {
         TextureEntry entry = TEXTURES.get(new ScreenKey(dimension, screenAnchor.asLong()));
-        if (entry == null) {
+        if (entry == null || !entry.hasUploadedFrame) {
             return Optional.empty();
         }
         entry.markUsed();
@@ -183,6 +183,7 @@ public final class VideoTextureManager {
                                 try {
                                     if (!entry.disposed && TEXTURES.get(key) == entry) {
                                         entry.texture().upload();
+                                        entry.hasUploadedFrame = true;
                                     }
                                 } finally {
                                     entry.uploadQueued.set(false);
@@ -237,6 +238,7 @@ public final class VideoTextureManager {
         private final AtomicBoolean processing = new AtomicBoolean();
         private final AtomicBoolean uploadQueued = new AtomicBoolean();
         private volatile boolean disposed;
+        private volatile boolean hasUploadedFrame;
         private long lastUsedNanos = System.nanoTime();
 
         private TextureEntry(Identifier identifier, DynamicTexture texture, int width, int height) {
