@@ -427,7 +427,7 @@ public final class VideoPlaybackManager {
                     long frameIntervalMicros = metadata.framesPerSecond() > 0.0
                             ? Math.max(1L, Math.round(1_000_000.0 / metadata.framesPerSecond()))
                             : 50_000L;
-                    if (frame.timestampMicros() + frameIntervalMicros < expectedTimestampMicros) {
+                    if (frame.timestampMicros() + frameIntervalMicros * 3L < expectedTimestampMicros) {
                         continue;
                     }
 
