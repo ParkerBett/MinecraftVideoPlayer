@@ -131,10 +131,15 @@ public record ScreenLayout(
         if (this.preferredControllerPos != null) {
             return this.preferredControllerPos;
         }
+        // A connected screen can have gaps, including at the preferred
+        // bottom-right corner. Never let a missing corner crash world rendering.
+        // Choose a deterministic surviving tile when no persisted anchor exists.
         return this.blocks.stream()
-                .filter(pos -> this.horizontalIndex(pos) == this.width - 1 && this.verticalIndex(pos) == 0)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Screen layout has no controller position"));
+                .min(java.util.Comparator
+                        .comparingInt((BlockPos pos) -> this.horizontalIndex(pos))
+                        .thenComparingInt(this::verticalIndex)
+                        .thenComparingLong(BlockPos::asLong))
+                .orElseThrow(() -> new IllegalStateException("Cannot resolve an anchor for an empty screen layout"));
     }
 
     public boolean isController(BlockPos pos) {
