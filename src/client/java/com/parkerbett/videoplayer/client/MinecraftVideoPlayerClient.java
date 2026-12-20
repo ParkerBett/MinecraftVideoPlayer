@@ -113,7 +113,8 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
                     return InteractionResult.PASS;
                 }
 
-                if (player.isShiftKeyDown()) {
+                if (player.isShiftKeyDown() || (!ClientControlLinks.isLinked(position)
+                        && control.getLinkedScreen().isEmpty())) {
                     minecraft.gui.setScreen(new ControlLinkScreen(position, minecraft.gui.screen()));
                 } else {
                     BlockPos target = ClientControlLinks.getLinkedScreen(position)
@@ -134,7 +135,8 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
                     return InteractionResult.PASS;
                 }
 
-                if (player.isShiftKeyDown()) {
+                if (player.isShiftKeyDown() || (!ClientControlLinks.isLinked(position)
+                        && control.getLinkedScreen().isEmpty())) {
                     minecraft.gui.setScreen(new ControlLinkScreen(position, minecraft.gui.screen()));
                 } else if (controlBlock == ModBlocks.COMBINED_CONTROL_PANEL) {
                     minecraft.gui.setScreen(new CombinedControlPanelScreen(position, minecraft.gui.screen()));
