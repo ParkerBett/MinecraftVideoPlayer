@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
  * Its front points towards the screen it projects onto.
  */
 public final class ScreenControllerBlock extends ControlBlock {
-    public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
+    public static final net.minecraft.world.level.block.state.properties.EnumProperty<Direction> FACING =
             net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0);
 
