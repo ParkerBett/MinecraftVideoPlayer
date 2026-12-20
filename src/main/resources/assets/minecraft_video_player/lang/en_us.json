@@ -6,6 +6,7 @@
   "block.minecraft_video_player.stop_control": "Stop Control",
   "block.minecraft_video_player.skip_forward_control": "Skip Forward Control",
   "block.minecraft_video_player.skip_backward_control": "Skip Backward Control",
+  "block.minecraft_video_player.combined_control_panel": "Combined Control Panel",
   "itemGroup.minecraft_video_player.video_player": "Parker's Cinema Screens",
   "key.category.minecraft_video_player.testing": "Parker's Cinema Screens",
   "key.minecraft_video_player.give_items": "Give All Mod Items (Testing)",

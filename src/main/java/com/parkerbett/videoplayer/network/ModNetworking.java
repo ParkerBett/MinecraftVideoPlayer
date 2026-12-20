@@ -56,6 +56,7 @@ public final class ModNetworking {
             player.getInventory().add(new ItemStack(ModBlocks.STOP_CONTROL));
             player.getInventory().add(new ItemStack(ModBlocks.SKIP_FORWARD_CONTROL));
             player.getInventory().add(new ItemStack(ModBlocks.SKIP_BACKWARD_CONTROL));
+            player.getInventory().add(new ItemStack(ModBlocks.COMBINED_CONTROL_PANEL));
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "Received all Minecraft Video Player items."
             ));
@@ -151,6 +152,19 @@ public final class ModNetworking {
                 return;
             }
 
+            ControlAction action;
+            try {
+                action = ControlAction.fromId(payload.actionId());
+            } catch (IllegalArgumentException ignored) {
+                return;
+            }
+            boolean combinedPanel = controlBlock == ModBlocks.COMBINED_CONTROL_PANEL;
+            if (combinedPanel) {
+                if (action == ControlAction.SYNC) return;
+            } else if (action != controlBlock.getAction()) {
+                return;
+            }
+
             Optional<BlockPos> linkedScreen = control.getLinkedScreen();
             if (linkedScreen.isEmpty()) {
                 player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
@@ -160,8 +174,6 @@ public final class ModNetworking {
             }
 
             BlockPos screenPos = linkedScreen.get();
-            ControlAction action = controlBlock.getAction();
-
             // A named target may be in an unloaded chunk. Keep the link intact
             // and ask the player to load the screen area rather than treating the
             // saved target as a broken link.

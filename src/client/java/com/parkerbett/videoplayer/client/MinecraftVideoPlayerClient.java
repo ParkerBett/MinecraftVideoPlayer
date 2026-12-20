@@ -1,6 +1,7 @@
 package com.parkerbett.videoplayer.client;
 
 import com.parkerbett.videoplayer.block.ControlBlock;
+import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.block.ScreenControllerBlock;
 import com.parkerbett.videoplayer.block.ModBlocks;
 import com.parkerbett.videoplayer.block.entity.ControlBlockEntity;
@@ -129,7 +130,7 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
                 return InteractionResult.SUCCESS;
             }
 
-            if (level.getBlockState(position).getBlock() instanceof ControlBlock) {
+            if (level.getBlockState(position).getBlock() instanceof ControlBlock controlBlock) {
                 if (!(level.getBlockEntity(position) instanceof ControlBlockEntity control)) {
                     return InteractionResult.PASS;
                 }
@@ -137,8 +138,12 @@ public final class MinecraftVideoPlayerClient implements ClientModInitializer {
                 if (player.isShiftKeyDown() || (!ClientControlLinks.isLinked(position)
                         && control.getLinkedScreen().isEmpty())) {
                     minecraft.gui.setScreen(new ControlLinkScreen(position, minecraft.gui.screen()));
+                } else if (controlBlock == ModBlocks.COMBINED_CONTROL_PANEL) {
+                    minecraft.gui.setScreen(new CombinedControlPanelScreen(position, minecraft.gui.screen()));
                 } else {
-                    ClientPlayNetworking.send(new ControlActionPayload(position.asLong()));
+                    ClientPlayNetworking.send(new ControlActionPayload(
+                            position.asLong(), controlBlock.getAction().ordinal()
+                    ));
                 }
                 return InteractionResult.SUCCESS;
             }

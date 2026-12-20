@@ -36,6 +36,7 @@ public final class ModCreativeTabs {
                             output.accept(ModBlocks.STOP_CONTROL);
                             output.accept(ModBlocks.SKIP_FORWARD_CONTROL);
                             output.accept(ModBlocks.SKIP_BACKWARD_CONTROL);
+                            output.accept(ModBlocks.COMBINED_CONTROL_PANEL);
                         })
                         .build()
         );
