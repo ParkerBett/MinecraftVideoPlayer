@@ -83,14 +83,16 @@ public final class VideoPlaybackManager {
         if (session == null || !session.running) {
             return false;
         }
-        // Keep the loading display visible until the first decoded frame has
-        // actually made it through the asynchronous texture upload pipeline.
-        // Keep the branded loading screen up for at least three seconds, and
-        // never dismiss it until a real video frame has completed its GPU upload.
-        boolean minimumDisplayElapsed = System.nanoTime() - session.createdAtNanos >= 3_000_000_000L;
-        if (session.buffering && minimumDisplayElapsed
+        // Keep the branded loading screen visible until the first real video
+        // frame has completed its GPU upload. Do not impose an artificial delay:
+        // the first frame should replace the loading screen as soon as it is ready.
+        if (session.buffering
                 && VideoTextureManager.getTexture(dimension, screenAnchor).isPresent()) {
             session.buffering = false;
+            FFmpegAudioPlayer audio = session.audioPlayer;
+            if (audio != null && !session.paused) {
+                audio.resume();
+            }
         }
         return session.buffering;
     }
@@ -367,11 +369,9 @@ public final class VideoPlaybackManager {
                     }
                     initialBuffer.addLast(bufferedFrame);
                 }
-                audio = this.audioPlayer;
-                if (audio != null && !this.paused) {
-                    audio.resume();
-                }
-
+                // Audio remains paused until the first video frame has been
+                // uploaded to the GPU. The renderer releases buffering and starts
+                // audio together, preventing sound from running ahead of a blank screen.
                 long firstTimestamp = -1L;
                 long playbackStartNanos = 0L;
                 long pausedDurationNanos = 0L;
