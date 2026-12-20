@@ -33,7 +33,7 @@ public final class ScreenBlock extends HorizontalDirectionalBlock implements Ent
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState) {
         if (!level.isClientSide() && !state.is(newState.getBlock())
                 && level.getBlockEntity(pos) instanceof ScreenBlockEntity removed
                 && (removed.isControllerAnchor() || removed.getControllerAnchorPosition().filter(pos::equals).isPresent())) {
@@ -52,7 +52,7 @@ public final class ScreenBlock extends HorizontalDirectionalBlock implements Ent
                 }
             }
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+        super.onRemove(state, level, pos, newState);
     }
 
     @Override
