@@ -8,6 +8,7 @@ import com.parkerbett.videoplayer.block.entity.ScreenBlockEntity;
 import com.parkerbett.videoplayer.video.ScreenLayout;
 import com.parkerbett.videoplayer.video.VideoTextureManager;
 import com.parkerbett.videoplayer.video.VideoPlaybackManager;
+import com.parkerbett.videoplayer.video.VideoThumbnailManager;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -87,9 +88,14 @@ public final class VideoScreenRenderer implements BlockEntityRenderer<ScreenBloc
             return;
         }
 
-        // The live texture is the source of truth while playing. Do not gate
-        // rendering on the picker selection cache: that cache can be refreshed
-        // or cleared independently of an already-running playback session.
+        // When the screen is idle, show only the first decoded frame of its
+        // selected local video as a still thumbnail. Never decode it on the
+        // render thread, and never let it replace an active playback session.
+        if (!VideoPlaybackManager.isActive(level.dimension(), controller)) {
+            ClientScreenSelections.getSelected(controller).ifPresent(filename ->
+                    VideoThumbnailManager.request(level.dimension(), controller, filename));
+        }
+
         Optional<Identifier> texture = VideoTextureManager.getTexture(
                 level.dimension(), controller
         );
