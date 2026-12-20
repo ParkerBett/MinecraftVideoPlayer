@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 
-/** Dedicated creative inventory tab containing every Minecraft Video Player block. */
+/** Dedicated creative inventory tab containing every cinema screen block. */
 public final class ModCreativeTabs {
     private static final ResourceKey<CreativeModeTab> VIDEO_PLAYER_KEY = ResourceKey.create(
             BuiltInRegistries.CREATIVE_MODE_TAB.key(),
@@ -27,7 +27,7 @@ public final class ModCreativeTabs {
                 VIDEO_PLAYER_KEY,
                 FabricCreativeModeTab.builder()
                         .title(Component.translatable("itemGroup.minecraft_video_player.video_player"))
-                        .icon(() -> new ItemStack(ModBlocks.VIDEO_SCREEN))
+                        .icon(() -> new ItemStack(ModBlocks.SCREEN_CONTROLLER))
                         .displayItems((parameters, output) -> {
                             output.accept(ModBlocks.VIDEO_SCREEN);
                             output.accept(ModBlocks.SCREEN_CONTROLLER);
