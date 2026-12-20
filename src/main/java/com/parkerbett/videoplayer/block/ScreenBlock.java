@@ -33,29 +33,6 @@ public final class ScreenBlock extends HorizontalDirectionalBlock implements Ent
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!level.isClientSide() && !state.is(newState.getBlock())
-                && level.getBlockEntity(pos) instanceof ScreenBlockEntity removed
-                && (removed.isControllerAnchor() || removed.getControllerAnchorPosition().filter(pos::equals).isPresent())) {
-            // The old anchor is going away. Transfer its identity to every
-            // surviving tile in the connected screen before the old entity is removed.
-            for (Direction direction : Direction.values()) {
-                BlockPos neighbour = pos.relative(direction);
-                if (level.getBlockState(neighbour).is(com.parkerbett.videoplayer.block.ModBlocks.VIDEO_SCREEN)) {
-                    com.parkerbett.videoplayer.video.ScreenLayout.discover(level, neighbour).ifPresent(layout -> {
-                        for (BlockPos tile : layout.blocks()) {
-                            if (level.getBlockEntity(tile) instanceof ScreenBlockEntity screen) {
-                                screen.setControllerAnchorPosition(pos);
-                            }
-                        }
-                    });
-                }
-            }
-        }
-        super.onRemove(state, level, pos, newState, movedByPiston);
-    }
-
-    @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new ScreenBlockEntity(pos, state);
     }
