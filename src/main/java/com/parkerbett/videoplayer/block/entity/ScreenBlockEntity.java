@@ -7,6 +7,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
+import java.util.Optional;
+
 /**
  * Persistent configuration for one screen segment. The assembled screen's
  * controller block will own the shared selection and playback configuration.
