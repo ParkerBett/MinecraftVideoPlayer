@@ -217,8 +217,7 @@ public final class VideoPlaybackManager {
         private final ScreenKey key;
         private final Path file;
         private final long initialStartAtMicros;
-        private final long createdAtNanos = System.nanoTime();
-        private final Object monitor = new Object();
+            private final Object monitor = new Object();
         private final AtomicLong requestedSeek = new AtomicLong(NO_SEEK_REQUEST);
         private final AtomicLong currentTimestampMicros = new AtomicLong();
         private volatile boolean running = true;
@@ -339,19 +338,12 @@ public final class VideoPlaybackManager {
                     }
                 }
 
-                long elapsedSinceCommandMicros = Math.max(
-                        0L, System.nanoTime() - this.createdAtNanos
-                ) / 1_000L;
-                long adjustedInitialPosition = this.initialStartAtMicros + elapsedSinceCommandMicros;
-                if (this.running && this.requestedSeek.compareAndSet(
-                        this.initialStartAtMicros, adjustedInitialPosition
-                )) {
-                    this.currentTimestampMicros.set(adjustedInitialPosition);
-                }
-
                 FFmpegAudioPlayer audio = this.audioPlayer;
                 long pendingAudioSeek = this.requestedSeek.getAndSet(NO_SEEK_REQUEST);
                 if (pendingAudioSeek != NO_SEEK_REQUEST) {
+                    // Start at the exact requested media timestamp. Advancing by
+                    // decoder startup time here made a fresh play command skip
+                    // the opening second on slower world loads.
                     decoder.seekTo(pendingAudioSeek);
                     if (audio != null) {
                         audio.seekTo(pendingAudioSeek);
